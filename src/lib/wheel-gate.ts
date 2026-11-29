@@ -4,15 +4,19 @@
 // fingers lift, and on a busy page those events can arrive hundreds of ms
 // apart. A gap alone cannot tell such a tail from a new gesture, but its
 // magnitude can: a tail decays. So after a step, an event is the tail while
-// it comes the same way as the one before, does not rise past it, and comes
-// within `tailMs` of it. A delta that turns round, comes after a longer
-// silence, or rises (more than doubles, is big enough to step, and is more
-// per event than the one before) is a new gesture.
+// it comes the same way as the one before and within `tailMs` of it, unless
+// it is a new push. A delta that turns round, or comes after a silence the
+// page did not cause (`QUIET_MS`), is a new gesture too.
 //
-// A trackpad flick speeds up before it slows down, and the gate can step on
-// its way up: 3, 9, 30 steps, and 70 more than doubles. A new flick comes out
-// of a tail that has died down, so a rise is a new gesture only once the
-// event before has fallen to half the gesture's peak or less.
+// A trackpad's deltas jump about from one event to the next (23, 37, 17,
+// 13, 63), so no one event's rise marks a new push. What does is a pause: a
+// push hard on the last flick cuts its tail short, the trackpad goes quiet
+// for a few events' time (`PAUSE_MS`), then the push ramps up out of it (7,
+// a pause, 1, 5, 9, 28, 46, 80). Mid-flick a trackpad does not pause. So for
+// `RAMP_MS` after a pause, an event is a new push if it rises past what the
+// tail sent before the pause: more than doubles it, is big enough to step,
+// and is more per event. A pause spends itself on the step it starts, and a
+// flick that steps on its way up (3, 9, 30, then 70) has no pause in it.
 //
 // On a busy page Chromium coalesces queued wheel events into one: it sums
 // their deltas and keeps the latest one's time. Events queue only while the
@@ -20,9 +24,8 @@
 // stretch without a frame since the event before), and an event that comes
 // after such a stall, where the events had been coming `cadence` apart,
 // stands for about stall / cadence of them: a tail's merged sum can be
-// several times the event before. Per event it still does not rise, and a
-// new flick out of a decayed tail does. A silence with the page idle merges
-// nothing, so a new flick after one is judged on its size alone.
+// several times what came before. Per event it still does not rise, and a
+// new flick out of a decayed tail does.
 //
 // A mouse wheel sends equal notches, each a gesture of its own. Equal deltas
 // are tail only when they come close together, as momentum does; an equal
@@ -70,6 +73,25 @@ export interface WheelGate {
  */
 const MIN_CADENCE_MS = 8;
 
+/** How far back before a pause the tail's level is read, in ms. */
+const LEVEL_MS = 50;
+
+/**
+ * The shortest silence that ends a gesture when the page was not busy, in
+ * ms: a trackpad's own pauses within a flick (the fingers lifting, momentum
+ * taking over) are under 70.
+ */
+const QUIET_MS = 150;
+
+/**
+ * The shortest pause a new push may rise out of, in ms: a few times a
+ * trackpad's cadence of 8. The recorded pushes paused 25 to 80.
+ */
+const PAUSE_MS = 25;
+
+/** How long after such a pause a new push may take to rise, in ms. */
+const RAMP_MS = 150;
+
 export function createWheelGate({
   tailMs,
   steadyMs,
@@ -90,24 +112,34 @@ export function createWheelGate({
   let sum = 0;
   /** The largest delta of the gesture being stepped: its tail decays from it. */
   let peak = 0;
+  /** The events of the last `LEVEL_MS`, as [time, delta], oldest first. */
+  let recent: [number, number][] = [];
+  /** The last pause in the events: when, and the tail's level before it. */
+  let pause = { at: Number.NEGATIVE_INFINITY, level: 0 };
 
   const isTail = (
+    time: number,
     gap: number,
     delta: number,
     before: number,
     stall: number,
   ): boolean => {
     if (Math.sign(delta) !== Math.sign(before)) return false;
+    // a silence the page did not cause: the device stopped sending
+    if (gap >= QUIET_MS && gap > 2 * stall) return false;
     const size = Math.abs(delta);
-    const was = Math.abs(before);
-    // how many events this one may be, coalesced while the page was busy: a
-    // tail's merged sum can be many times the event before, but never more
-    // per event
-    const merged = Math.max(1, Math.min(gap, stall) / cadence);
-    const decayed = 2 * was <= peak;
-    if (decayed && size > 2 * was && size >= threshold && size / merged > was)
+    if (time - pause.at <= RAMP_MS) {
+      const was = pause.level;
+      // how many events this one may be, coalesced while the page was busy:
+      // a tail's merged sum can be many times its level, but never more per
+      // event
+      const merged = Math.max(1, Math.min(gap, stall) / cadence);
+      const decayed = 2 * was <= peak;
+      if (decayed && size > 2 * was && size >= threshold && size / merged > was)
+        return false;
+    }
+    if (size === Math.abs(before) && gap >= steadyMs && size >= threshold)
       return false;
-    if (size === was && gap >= steadyMs && size >= threshold) return false;
     return gap < tailMs || moving;
   };
 
@@ -115,6 +147,18 @@ export function createWheelGate({
   const note = (time: number, delta: number) => {
     const gap = time - last;
     const before = previous;
+    if (gap >= PAUSE_MS) {
+      // the tail's level before the pause, the same way as this event
+      const level = Math.max(
+        0,
+        ...recent
+          .filter(([, d]) => Math.sign(d) === Math.sign(delta))
+          .map(([, d]) => Math.abs(d)),
+      );
+      if (level > 0) pause = { at: time, level };
+    }
+    recent = recent.filter(([t]) => time - t <= LEVEL_MS);
+    recent.push([time, delta]);
     last = time;
     previous = delta;
     return { gap, before };
@@ -129,7 +173,7 @@ export function createWheelGate({
       // horizontal-only events carry no vertical delta: they are not ours
       if (delta === 0) return 0;
       const { gap, before } = note(time, delta);
-      const tail = inTail && isTail(gap, delta, before, stall);
+      const tail = inTail && isTail(time, gap, delta, before, stall);
       keep(gap);
 
       if (inTail) {
@@ -150,6 +194,8 @@ export function createWheelGate({
       sum = 0;
       inTail = true;
       peak = Math.abs(delta);
+      // the pause this gesture rose out of is spent
+      pause = { at: Number.NEGATIVE_INFINITY, level: 0 };
       return direction;
     },
     absorb(time, delta) {

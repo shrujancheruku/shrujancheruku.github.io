@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createWheelGate, type WheelGate } from "../src/lib/wheel-gate";
+import RECORDED from "./fixtures/trackpad-flicks.json";
+import RAPID from "./fixtures/trackpad-flicks-fast.json";
 
 const gate = () =>
   createWheelGate({ tailMs: 500, steadyMs: 150, threshold: 40 });
@@ -14,6 +16,13 @@ const flickAt = (start: number, gap: number, sign = 1): [number, number][] =>
 
 /** A wheel event: [time, delta], and how long the page was busy before it. */
 type Wheel = [number, number] | [number, number, number];
+
+/**
+ * Events on a page too busy to draw between them: each comes after a stall
+ * as long as its gap. Without one, a gap is a silence the page did not cause.
+ */
+const busy = (events: Wheel[]): [number, number, number][] =>
+  events.map(([t, d], i) => [t, d, i ? t - (events[i - 1]?.[0] ?? t) : 0]);
 
 /**
  * Drive the gate as desktop.ts does: every step starts a motion of `retile`
@@ -73,13 +82,15 @@ describe("the wheel gate", () => {
 
   for (const gap of [16, 130, 200, 260, 400, 480]) {
     test(`a flick whose tail events come ${gap} ms apart is one step`, () => {
-      expect(drive(gate(), flickAt(0, gap))).toEqual([0]);
+      expect(drive(gate(), busy(flickAt(0, gap)))).toEqual([0]);
     });
   }
 
   test("a slow tail is one step even with no motion running", () => {
     const g = gate();
-    const steps = flickAt(0, 260).filter(([t, d]) => g.feed(t, d)).length;
+    const steps = busy(flickAt(0, 260)).filter(([t, d, b]) =>
+      g.feed(t, d, b),
+    ).length;
     expect(steps).toBe(1);
   });
 
@@ -98,7 +109,7 @@ describe("the wheel gate", () => {
       [12065, 7],
       [12110, 5],
     ];
-    expect(drive(gate(), trace, 11895 - 10584)).toEqual([10584]);
+    expect(drive(gate(), busy(trace), 11895 - 10584)).toEqual([10584]);
   });
 
   describe("a flick whose events the browser coalesced", () => {
@@ -162,6 +173,133 @@ describe("the wheel gate", () => {
       const merge = FLICK.indexOf(48);
       const events = [...coalesced(merge, 4, 16), ...flickAt(400, 16)];
       expect(drive(gate(), events, 300)).toEqual([0, 400]);
+    });
+  });
+
+  describe("eight flicks recorded on a MacBook trackpad", () => {
+    // [time, delta, stall], and a fourth 1 when a window scrolled its own
+    // content: six flicks down, then two up, a second or so apart. The
+    // deltas jump about from one event to the next (23, 37, 17, 13, 63)
+    const events = RECORDED as (
+      | [number, number, number]
+      | [number, number, number, 1]
+    )[];
+    /** Each flick's step times: a flick ends at a 250 ms silence. */
+    const stepsPerFlick = (fired: number[]): number[][] => {
+      const flicks: number[][] = [];
+      let last = Number.NEGATIVE_INFINITY;
+      for (const [time] of events) {
+        if (time - last > 250) flicks.push([]);
+        last = time;
+      }
+      const starts: number[] = [];
+      last = Number.NEGATIVE_INFINITY;
+      for (const [time] of events) {
+        if (time - last > 250) starts.push(time);
+        last = time;
+      }
+      for (const at of fired) {
+        const i = starts.findLastIndex((s) => s <= at);
+        flicks[i]?.push(at);
+      }
+      return flicks;
+    };
+
+    test("are eight steps, one a flick, the way each went", () => {
+      const g = gate();
+      // as desktop.ts does, with the recorded motions' ~400 ms
+      const fired: number[] = [];
+      const ways: number[] = [];
+      let endsAt = Number.POSITIVE_INFINITY;
+      let waiting = 0;
+      const step = (time: number, way: number) => {
+        fired.push(time);
+        ways.push(way);
+        g.moving();
+        endsAt = time + 400;
+      };
+      const endUntil = (time: number) => {
+        while (endsAt <= time && endsAt < Number.POSITIVE_INFINITY) {
+          const at = endsAt;
+          endsAt = Number.POSITIVE_INFINITY;
+          g.still();
+          if (waiting) {
+            const way = waiting;
+            waiting = 0;
+            step(at, way);
+          }
+        }
+      };
+      for (const [time, delta, stall, absorbed] of events) {
+        endUntil(time);
+        if (absorbed) {
+          g.absorb(time, delta);
+          continue;
+        }
+        const way = g.feed(time, delta, stall);
+        if (!way) continue;
+        if (endsAt < Number.POSITIVE_INFINITY) waiting = way;
+        else step(time, way);
+      }
+      endUntil(Number.POSITIVE_INFINITY);
+      expect(stepsPerFlick(fired).map((f) => f.length)).toEqual([
+        1, 1, 1, 1, 1, 1, 1, 1,
+      ]);
+      expect(ways).toEqual([1, 1, 1, 1, 1, 1, -1, -1]);
+    });
+
+    test("are eight steps with no motion running", () => {
+      const g = gate();
+      const fired: number[] = [];
+      for (const [time, delta, stall, absorbed] of events) {
+        if (absorbed) g.absorb(time, delta);
+        else if (g.feed(time, delta, stall)) fired.push(time);
+      }
+      expect(stepsPerFlick(fired).map((f) => f.length)).toEqual([
+        1, 1, 1, 1, 1, 1, 1, 1,
+      ]);
+    });
+  });
+
+  describe("flicks hard on each other, recorded on a MacBook trackpad", () => {
+    // [time, delta, stall], and a fourth 1 when a window scrolled its own
+    // content: 36 pushes, most cut short by the next, so the trackpad pauses
+    // 25 to 80 ms and the next push ramps up out of the pause. Some pushes
+    // came two or three in a row before a motion ended
+    const events = RAPID as (
+      | [number, number, number]
+      | [number, number, number, 1]
+    )[];
+    const fed = () => {
+      const g = gate();
+      const steps: number[] = [];
+      events.forEach(([time, delta, stall, absorbed], i) => {
+        if (absorbed) g.absorb(time, delta);
+        else if (g.feed(time, delta, stall)) steps.push(i);
+      });
+      return steps;
+    };
+
+    test("step 39 times, checked by hand against the pushes", () => {
+      expect(fed()).toHaveLength(39);
+    });
+
+    test("never step mid-flick, where the trackpad does not pause", () => {
+      // a push starts after a silence, a turn, or a pause in the last 150 ms
+      const startsPush = (i: number): boolean => {
+        const [time, delta] = events[i] as Wheel;
+        for (let j = i; j > 0; j--) {
+          const [t, d] = events[j] as Wheel;
+          const [before, was] = events[j - 1] as Wheel;
+          if (time - t > 150) return false;
+          if (t - before >= 250 || Math.sign(was) !== Math.sign(delta))
+            return true;
+          if (t - before >= 25 && Math.sign(d) === Math.sign(delta))
+            return true;
+        }
+        return true;
+      };
+      expect(fed().filter((i) => !startsPush(i))).toEqual([]);
     });
   });
 
@@ -277,8 +415,8 @@ describe("the wheel gate", () => {
       const g = gate();
       expect(g.feed(0, 120)).toBe(1);
       g.moving();
-      expect(g.feed(900, 90)).toBe(0);
-      expect(g.feed(1700, 60)).toBe(0);
+      expect(g.feed(900, 90, 900)).toBe(0);
+      expect(g.feed(1700, 60, 800)).toBe(0);
       g.still();
       // at rest, a silence that long starts a new gesture
       expect(g.feed(2600, 60)).toBe(1);
@@ -291,7 +429,7 @@ describe("the wheel gate", () => {
   });
 
   test("a second flick after a pause steps on its first event", () => {
-    const events = [...flickAt(0, 260), ...flickAt(3380 + 1100, 50)];
+    const events = [...busy(flickAt(0, 260)), ...flickAt(3380 + 1100, 50)];
     expect(drive(gate(), events)).toEqual([0, 4480]);
   });
 
@@ -338,9 +476,9 @@ describe("the wheel gate", () => {
     const g = gate();
     expect(g.feed(0, 100)).toBe(1);
     g.moving();
-    expect(g.feed(300, 30)).toBe(0);
+    expect(g.feed(300, 30, 300)).toBe(0);
     expect(g.feed(350, 0)).toBe(0);
-    expect(g.feed(400, 25)).toBe(0);
+    expect(g.feed(400, 25, 100)).toBe(0);
     g.still();
     expect(g.feed(450, 20)).toBe(0);
   });
@@ -357,9 +495,11 @@ describe("the wheel gate", () => {
 
     test("leave the rest of a slow flick as tail, its events far apart", () => {
       const g = gate();
-      const flick = flickAt(0, 400);
+      const flick = busy(flickAt(0, 400));
       for (const [t, d] of flick.slice(0, 3)) g.absorb(t, d);
-      const steps = flick.slice(3).filter(([t, d]) => g.feed(t, d)).length;
+      const steps = flick
+        .slice(3)
+        .filter(([t, d, b]) => g.feed(t, d, b)).length;
       expect(steps).toBe(0);
     });
 
