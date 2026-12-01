@@ -8,6 +8,7 @@
 // Where the visitor is, and what to do with each input (wait, run, or turn the
 // running motion back), is the navigator's (src/lib/navigator.ts): this script
 // carries out what it says, and hands each motion's plan to the player.
+import { protoOnCut, protoSwitchOn } from "./prototype-switch-on";
 import { gsap } from "gsap";
 import { Observer } from "gsap/Observer";
 import { interpretKey } from "../lib/keys";
@@ -731,9 +732,44 @@ function appear(): void {
     ended();
     return;
   }
-  gate.moving();
-  area.dataset.retiling = "true";
-  player.play(planMotion(null, shown, touch.matches));
+  const to = shown;
+  const slide = (): void => {
+    delete document.documentElement.dataset.windows;
+    gate.moving();
+    area.dataset.retiling = "true";
+    player.play(planMotion(null, to, touch.matches));
+  };
+  // PROTOTYPE (ticket #198): the switch-on decides when, or whether, they slide
+  const so = protoSwitchOn();
+  if (!so?.look) {
+    slide();
+    return;
+  }
+  let pending = false;
+  let timer = 0;
+  if (so.windows === "placed") ended();
+  else {
+    pending = true;
+    timer = window.setTimeout(
+      () => {
+        pending = false;
+        slide();
+      },
+      Math.max(0, so.t0 + so.at * so.k - performance.now()),
+    );
+  }
+  protoOnCut(() => {
+    clearTimeout(timer);
+    delete document.documentElement.dataset.windows;
+    if (pending) {
+      pending = false;
+      ended();
+    } else if (player.motion === "first appearance" && player.stop()) {
+      area.dataset.retiling = "false";
+      gate.still();
+      ended();
+    }
+  });
 }
 
 // ---- boot
