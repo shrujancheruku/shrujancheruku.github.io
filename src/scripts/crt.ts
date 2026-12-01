@@ -8,6 +8,14 @@ import {
   shouldDraw,
   VERTEX,
 } from "../lib/crt";
+// PROTOTYPE (#197): readability variants, dev only
+import {
+  protoFragment,
+  protoLift,
+  protoTuning,
+} from "./prototype-crt-readability";
+
+const tuning = protoTuning();
 
 const root = document.documentElement;
 const canvas = document.querySelector<HTMLCanvasElement>("#crt-canvas");
@@ -29,7 +37,10 @@ function compile(type: number, source: string): WebGLShader | null {
 if (canvas && gl) {
   const program = gl.createProgram();
   const vs = compile(gl.VERTEX_SHADER, VERTEX);
-  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT);
+  const fs = compile(
+    gl.FRAGMENT_SHADER,
+    tuning ? protoFragment(FRAGMENT, tuning) : FRAGMENT,
+  );
   if (vs && fs) {
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
@@ -41,7 +52,7 @@ if (canvas && gl) {
     // backdrop filter, so the page itself is never redrawn or transformed).
     // Only once the program linked: without the mask on top the lift would
     // wash the page out.
-    const lift = `brightness(${brightnessLift()})`;
+    const lift = tuning ? protoLift(tuning) : `brightness(${brightnessLift()})`;
     canvas.style.setProperty("backdrop-filter", lift);
     canvas.style.setProperty("-webkit-backdrop-filter", lift);
     start(canvas, gl, program);
