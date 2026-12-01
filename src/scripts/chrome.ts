@@ -147,3 +147,9 @@ showCue();
 
 showTheme();
 showCrt();
+
+// PROTOTYPE (ticket #199): the switch-on turns the effect off without saving
+addEventListener("proto:crt", (e) => {
+  crt = (e as CustomEvent<boolean>).detail;
+  showCrt();
+});

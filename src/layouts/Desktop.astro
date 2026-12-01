@@ -85,7 +85,7 @@ const workspacePaths = workspaces.map(
     <script is:inline define:vars={{ table: protoOn }}>
       if (table) {
         const q = new URLSearchParams(location.search);
-        const v = table.find((x) => x.key === (q.get("on") ?? "line")) ?? table[0];
+        const v = table.find((x) => x.key === (q.get("on") ?? "warm")) ?? table[0];
         const r = document.documentElement;
         const skipped =
           r.dataset.crt === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -258,6 +258,47 @@ const workspacePaths = workspaces.map(
         }
         100% {
           filter: brightness(1) saturate(1) blur(0);
+        }
+      }
+      /* PROTOTYPE (ticket #199): the crt effect leaving */
+      html[data-leaving] .screen {
+        text-shadow: 0 0 0.45em transparent !important;
+        box-shadow: 0 0 0 2px #000, 0 0 0 6px #1d1d20 !important;
+        transition: text-shadow var(--ld), box-shadow var(--ld);
+      }
+      html[data-leaving] .screen::after {
+        opacity: 0;
+        transition: opacity var(--ld);
+      }
+      .proto-mark {
+        position: absolute;
+        z-index: 49;
+        pointer-events: none;
+        box-sizing: border-box;
+      }
+      [data-act="crt"].proto-caught {
+        animation: proto-caught var(--pd, 600ms) ease-out;
+      }
+      @keyframes proto-caught {
+        0% {
+          transform: scale(1.35);
+          color: var(--ac);
+          box-shadow: 0 0 0 0 var(--ac), 0 0 18px 4px var(--ac);
+        }
+        100% {
+          transform: none;
+          box-shadow: 0 0 0 16px transparent, 0 0 0 0 transparent;
+        }
+      }
+      [data-act="crt"].proto-halo {
+        animation: proto-halo var(--pd, 900ms) ease-in-out 3;
+      }
+      @keyframes proto-halo {
+        50% {
+          color: var(--ac);
+          box-shadow:
+            0 0 0 3px color-mix(in srgb, var(--ac) 55%, transparent),
+            0 0 24px 7px color-mix(in srgb, var(--ac) 60%, transparent);
         }
       }
     </style>
