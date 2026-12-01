@@ -3,15 +3,17 @@
 // variants on the real desktop, after the warm fade ticket #198 settled on,
 // switchable via `?off=` and the floating pink bar. Dev only.
 //
-//   shrink   the effect shrinks in a closing circle into the toggle, which
-//            takes it with a ring
-//   wipe     the effect rolls up the screen like a blind behind a bright
-//            line, then tucks sideways into the toggle
-//   flicker  the effect stutters off like a tired tube; the toggle goes on
-//            and off in step with it, nothing moves across the screen
-//   fade     the effect fades evenly; afterwards the toggle pulses a halo
-//            three times
-//   cut      the effect is simply gone; the toggle only changes state
+// Round two, after the founder's reaction to round one: the flicker was the
+// one that worked, but it looked mechanical and did not point at the toggle.
+// A shape that crosses the screen shows a seam, because the effect itself
+// turns the paper theme's cream to grey. Fade and cut did not work at all.
+//
+//   spark  an uneven stutter, weaker each time; the toggle then flares and
+//          its glow decays slowly
+//   ember  the screen stutters out, but the effect hangs on in a soft disc
+//          around the toggle, gutters there, and goes out into it
+//   drain  two dips, then the effect runs out into the toggle behind a wide
+//          soft edge
 //
 // `&when=` picks when it leaves: `0` straight after the switch-on, a number
 // of ms after it (1500, 4000), or `input` for the visitor's first input.
@@ -25,11 +27,9 @@ export interface Leave {
 }
 
 export const LEAVES: Leave[] = [
-  { key: "shrink", name: "shrinks into the toggle", lasts: 700 },
-  { key: "wipe", name: "rolls up, tucks into the toggle", lasts: 800 },
-  { key: "flicker", name: "stutters off with the toggle", lasts: 520 },
-  { key: "fade", name: "fades, then the toggle pulses", lasts: 900 },
-  { key: "cut", name: "just gone", lasts: 0 },
+  { key: "spark", name: "stutters out, the toggle flares", lasts: 600 },
+  { key: "ember", name: "stutters out, lingers at the toggle", lasts: 1020 },
+  { key: "drain", name: "dips, then runs out into the toggle", lasts: 740 },
 ];
 
 export const WHENS = ["0", "1500", "4000", "input"] as const;

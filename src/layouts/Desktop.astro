@@ -276,29 +276,48 @@ const workspacePaths = workspaces.map(
         pointer-events: none;
         box-sizing: border-box;
       }
-      [data-act="crt"].proto-caught {
-        animation: proto-caught var(--pd, 600ms) ease-out;
+      html[data-dim] .screen {
+        text-shadow: none !important;
+        box-shadow: 0 0 0 2px #000, 0 0 0 6px #1d1d20 !important;
       }
-      @keyframes proto-caught {
+      html[data-dim] .screen::after {
+        opacity: 0;
+      }
+      /* the pop is on the icon, not the button: the button holds the tooltip */
+      [data-act="crt"].proto-caught {
+        animation: proto-ring var(--pd, 600ms) ease-out;
+      }
+      [data-act="crt"].proto-caught svg {
+        animation: proto-pop var(--pd, 600ms) ease-out;
+      }
+      @keyframes proto-ring {
         0% {
-          transform: scale(1.35);
           color: var(--ac);
           box-shadow: 0 0 0 0 var(--ac), 0 0 18px 4px var(--ac);
         }
         100% {
-          transform: none;
           box-shadow: 0 0 0 16px transparent, 0 0 0 0 transparent;
         }
       }
-      [data-act="crt"].proto-halo {
-        animation: proto-halo var(--pd, 900ms) ease-in-out 3;
+      @keyframes proto-pop {
+        0% {
+          transform: scale(1.4);
+        }
       }
-      @keyframes proto-halo {
-        50% {
+      [data-act="crt"].proto-spark {
+        animation: proto-flare var(--pd, 1400ms) cubic-bezier(0.1, 0.7, 0.3, 1);
+      }
+      [data-act="crt"].proto-spark svg {
+        animation: proto-pop var(--pd, 1400ms) cubic-bezier(0.1, 0.7, 0.3, 1);
+      }
+      @keyframes proto-flare {
+        0% {
           color: var(--ac);
-          box-shadow:
-            0 0 0 3px color-mix(in srgb, var(--ac) 55%, transparent),
-            0 0 24px 7px color-mix(in srgb, var(--ac) 60%, transparent);
+          background: color-mix(in srgb, var(--ac) 30%, transparent);
+          box-shadow: 0 0 0 3px var(--ac), 0 0 46px 16px var(--ac);
+        }
+        100% {
+          box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
         }
       }
     </style>

@@ -114,7 +114,7 @@ if (import.meta.env.DEV && run && leave) {
     (e.target instanceof Node && bar.contains(e.target)) ||
     (e instanceof KeyboardEvent && ["[", "]", "\\"].includes(e.key));
 
-  // ---- the crt effect leaving
+  // ---- the crt effect leaving. All timing is gsap's, so `slow` slows it too.
   const setCrt = (on: boolean): void => {
     dispatchEvent(new CustomEvent("proto:crt", { detail: on }));
   };
@@ -122,25 +122,29 @@ if (import.meta.env.DEV && run && leave) {
     if (!toggle) return;
     toggle.style.setProperty("--pd", `${ms * k}ms`);
     toggle.classList.add(cls);
-    setTimeout(
-      () => toggle.classList.remove(cls),
-      ms * k * (cls === "proto-halo" ? 3 : 1) + 50,
-    );
+    setTimeout(() => toggle.classList.remove(cls), ms * k + 50);
+  };
+  /** A soft-edged mask on the overlay; it masks the brightness lift with it. */
+  const mask = (m: string): void => {
+    canvas?.style.setProperty("mask-image", m);
+    canvas?.style.setProperty("-webkit-mask-image", m);
+  };
+  /** How much of the effect shows, 0 to 1; the toggle goes with it. */
+  const level = (v: number, dim = v < 0.5): void => {
+    if (canvas) canvas.style.opacity = String(v);
+    if (dim) root.dataset.dim = "";
+    else delete root.dataset.dim;
+    toggle?.setAttribute("aria-pressed", String(v >= 0.5));
+  };
+  const at = (ms: number, fn: () => void): void => {
+    gsap.delayedCall(ms / 1000, fn);
   };
   const gone = (): void => {
     setCrt(false);
     delete root.dataset.leaving;
-    if (canvas) {
-      const lift = document
-        .querySelector<HTMLElement>(".proto-mark")
-        ?.style.getPropertyValue("backdrop-filter");
-      canvas.style.clipPath = "";
-      canvas.style.opacity = "";
-      if (lift) {
-        canvas.style.setProperty("backdrop-filter", lift);
-        canvas.style.setProperty("-webkit-backdrop-filter", lift);
-      }
-    }
+    delete root.dataset.dim;
+    if (canvas) canvas.style.opacity = "";
+    mask("");
     state(`${leave.key} · effect off at ${since()}ms from load`);
   };
 
@@ -149,106 +153,100 @@ if (import.meta.env.DEV && run && leave) {
     if (left || root.dataset.crt === "off") return;
     left = true;
     state(`${leave?.key} · leaving`);
-    if (!leave || !picture || !canvas || !toggle || leave.key === "cut")
-      return gone();
-    root.style.setProperty("--ld", `${leave.lasts * k}ms`);
-
-    if (leave.key === "flicker") {
-      // off, on, off, on, off: the toggle's own state goes with it
-      const at = [0, 70, 150, 250, 330];
-      at.forEach((t, i) => {
-        setTimeout(() => setCrt(i % 2 === 1), t * k);
-      });
-      setTimeout(() => {
-        gone();
-        pulse("proto-caught", 500);
-      }, leave.lasts * k);
-      return;
-    }
-
-    root.dataset.leaving = leave.key;
+    if (!leave || !canvas || !toggle) return gone();
     const box = canvas.getBoundingClientRect();
     const b = toggle.getBoundingClientRect();
     const x = b.left + b.width / 2 - box.left;
     const y = b.top + b.height / 2 - box.top;
-    const W = box.width;
-    const H = box.height;
-    const secs = leave.lasts / 1000; // gsap's clock is already slowed by k
+    const disc = (r: number, feather: number): void =>
+      mask(
+        `radial-gradient(circle at ${x}px ${y}px, #000 ${Math.max(0, r - feather)}px, transparent ${r}px)`,
+      );
 
-    if (leave.key === "fade") {
-      gsap.to(canvas, {
-        opacity: 0,
-        duration: secs,
-        ease: "power1.inOut",
+    if (leave.key === "spark") {
+      // an uneven stutter, weaker each time; the toggle then flares and its
+      // glow decays like phosphor
+      const steps: [number, number][] = [
+        [0, 0.3],
+        [45, 1],
+        [140, 0.12],
+        [175, 0.85],
+        [310, 0],
+        [345, 0.5],
+        [430, 0],
+        [540, 0.22],
+        [575, 0],
+      ];
+      for (const [t, v] of steps) at(t, () => level(v));
+      at(600, () => {
+        gone();
+        pulse("proto-spark", 1400);
+      });
+      return;
+    }
+
+    if (leave.key === "ember") {
+      // the screen stutters out, but the effect hangs on around the toggle,
+      // gutters there, and goes out into it
+      const steps: [number, number][] = [
+        [0, 0.3],
+        [45, 1],
+        [140, 0.12],
+        [175, 0.85],
+      ];
+      for (const [t, v] of steps) at(t, () => level(v));
+      const s = { r: 96 };
+      at(310, () => {
+        disc(s.r, 70);
+        level(1, true);
+      });
+      at(520, () => level(0.35, true));
+      at(560, () => level(1, true));
+      at(690, () => level(0.25, true));
+      at(725, () => level(0.9, true));
+      at(760, () =>
+        gsap.to(s, {
+          r: 14,
+          duration: 0.26,
+          ease: "power2.in",
+          onUpdate: () => disc(s.r, Math.min(70, s.r * 0.7)),
+          onComplete: () => {
+            gone();
+            pulse("proto-caught", 600);
+          },
+        }),
+      );
+      return;
+    }
+
+    // drain: two dips, then the effect runs out into the toggle behind a wide
+    // soft edge (no seam between the grey of the effect and the plain screen)
+    for (const [t, v] of [
+      [0, 0.4],
+      [50, 1],
+      [150, 0.2],
+      [190, 1],
+    ] as [number, number][])
+      at(t, () => level(v));
+    const s = {
+      r:
+        Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) +
+        220,
+    };
+    at(260, () => {
+      root.style.setProperty("--ld", `${480 * k}ms`);
+      root.dataset.leaving = "drain";
+      gsap.to(s, {
+        r: 14,
+        duration: 0.48,
+        ease: "power2.in",
+        onUpdate: () => disc(s.r, Math.min(220, s.r * 0.6)),
         onComplete: () => {
           gone();
-          pulse("proto-halo", 900);
+          pulse("proto-caught", 600);
         },
       });
-      return;
-    }
-
-    // The mark carries the brightness lift (a backdrop filter is only clipped
-    // to its own box and corner radius, not to a clip-path) and the bright
-    // edge; the canvas is clipped to the same shape, frame by frame.
-    const mark = document.createElement("div");
-    mark.className = "proto-mark";
-    const lift = canvas.style.getPropertyValue("backdrop-filter");
-    mark.style.setProperty("backdrop-filter", lift);
-    mark.style.setProperty("-webkit-backdrop-filter", lift);
-    canvas.style.setProperty("backdrop-filter", "none");
-    canvas.style.setProperty("-webkit-backdrop-filter", "none");
-    picture.append(mark);
-    const place = (l: number, t: number, w: number, h: number): void => {
-      mark.style.left = `${l}px`;
-      mark.style.top = `${t}px`;
-      mark.style.width = `${w}px`;
-      mark.style.height = `${h}px`;
-    };
-    const done = (): void => {
-      gone();
-      mark.remove();
-      pulse("proto-caught", 600);
-    };
-
-    if (leave.key === "shrink") {
-      const s = { r: Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) };
-      mark.style.borderRadius = "50%";
-      mark.style.border = "2px solid var(--ac)";
-      const draw = (): void => {
-        canvas.style.clipPath = `circle(${s.r}px at ${x}px ${y}px)`;
-        place(x - s.r, y - s.r, 2 * s.r, 2 * s.r);
-      };
-      draw();
-      gsap.to(s, {
-        r: 15,
-        duration: secs,
-        ease: "power2.in",
-        onUpdate: draw,
-        onComplete: done,
-      });
-      return;
-    }
-
-    // wipe: up the screen behind a line, then sideways into the toggle
-    const s = { t: 0, r: 0, b: 0, l: 0 };
-    mark.style.borderBottom = "2px solid var(--ac)";
-    mark.style.boxShadow = "0 6px 14px -4px var(--ac)";
-    const draw = (): void => {
-      canvas.style.clipPath = `inset(${s.t}px ${s.r}px ${s.b}px ${s.l}px)`;
-      place(s.l, s.t, W - s.l - s.r, H - s.t - s.b);
-    };
-    draw();
-    gsap
-      .timeline({ onUpdate: draw, onComplete: done })
-      .to(s, { b: H - (y + 15), duration: secs * 0.7, ease: "power2.inOut" })
-      .to(s, {
-        t: y - 15,
-        l: x - 15,
-        r: W - x - 15,
-        duration: secs * 0.3,
-        ease: "power1.in",
-      });
+    });
   }
 
   // ---- settled: the switch-on has played out, or was cut. The preview starts.
