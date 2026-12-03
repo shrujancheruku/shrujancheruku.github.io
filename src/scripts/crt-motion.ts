@@ -33,6 +33,7 @@ let motion: Motion | null = null;
 let began = 0;
 let raf = 0;
 let arrived: (() => void) | undefined;
+let watching: ((at: Where) => void) | undefined;
 /** The glow's state as last written, so a frame writes only a change. */
 let glow = "";
 
@@ -98,6 +99,7 @@ function rest(on: boolean): void {
   root.dataset.crt = on ? "on" : "off";
   const done = arrived;
   arrived = undefined;
+  watching = undefined;
   done?.();
 }
 
@@ -110,20 +112,26 @@ function frame(): void {
     return;
   }
   paint(motion, at);
+  watching?.(at);
   raf = requestAnimationFrame(frame);
 }
 
 /**
  * Play `next` from where the effect is. A fill from rest brings the effect on
  * at the toggle: nothing of it shows until the first frame has drawn its edge.
- * `onArrival` runs when the motion ends by itself, and is dropped if another
- * motion takes over.
+ * `onArrival` runs when the motion ends by itself, and `onFrame` after each
+ * frame drawn; another motion taking over drops both.
  */
-export function startCrtMotion(next: Motion, onArrival?: () => void): void {
+export function startCrtMotion(
+  next: Motion,
+  onArrival?: () => void,
+  onFrame?: (at: Where) => void,
+): void {
   cancelAnimationFrame(raf);
   motion = next;
   began = performance.now();
   arrived = onArrival;
+  watching = onFrame;
   if (root.dataset.crt !== "on") {
     glow = "";
     setGlow("off", 0);

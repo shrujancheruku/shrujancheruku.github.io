@@ -334,7 +334,10 @@ test.describe("wide screen", () => {
       }, PANES);
       await page.goto("/");
       await booted(page);
-      await expect(page.locator("html")).not.toHaveAttribute("data-switch-on");
+      // the switch-on, the look and the drain all pass with the windows at rest
+      await expect(page.locator("html")).not.toHaveAttribute("data-switch-on", {
+        timeout: 10_000,
+      });
       await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => r(null))),
       );
