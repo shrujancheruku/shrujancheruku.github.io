@@ -190,6 +190,28 @@ const workspacePaths = workspaces.map(
     background: linear-gradient(160deg, #ffffff0d, transparent 38%);
   }
 
+  /* a drain or a fill moves (src/scripts/crt-motion.ts): the glow and the glass cannot follow a shape, so they go dark below half strength in the dips, fade out over the run-out and fade back in over a fill; --crt-fade is that time */
+  :global(html[data-crt-motion]) .screen {
+    transition:
+      text-shadow var(--crt-fade, 0ms) linear,
+      box-shadow var(--crt-fade, 0ms) linear;
+  }
+
+  :global(html[data-crt-motion]) .screen::after {
+    transition: opacity var(--crt-fade, 0ms) linear;
+  }
+
+  :global(html[data-crt-glow="off"]) .screen {
+    text-shadow: none;
+    box-shadow:
+      0 0 0 2px #000,
+      0 0 0 6px #1d1d20;
+  }
+
+  :global(html[data-crt-glow="off"]) .screen::after {
+    opacity: 0;
+  }
+
   .area {
     position: relative;
     flex: 1;
