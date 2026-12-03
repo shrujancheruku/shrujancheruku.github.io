@@ -300,13 +300,12 @@ test.describe("once per session", () => {
     const deep = (await addressesOf(page)).find((a) => a !== "/") ?? "/";
     const fresh = await browser.newContext();
     const visit = await fresh.newPage();
-    await recordPhases(visit);
-    await visit.goto(deep);
-    await expect(visit.locator("html")).toHaveAttribute(
-      "data-switch-on",
-      "preview",
-    );
-    await expect(visit.locator("html")).toHaveAttribute("data-crt", "on");
+    // stepped into the look, so the reload surely lands before the drain
+    await inTheLook(visit, deep);
+    await expect(root(visit)).toHaveAttribute("data-crt", "on");
+    expect(await phase(visit)).toBe("preview");
+    // the clock goes on from here, so the reloaded desktop can move
+    await visit.clock.resume();
     await visit.reload();
     await ready(visit, deep);
     await expect(visit.locator("html")).not.toHaveAttribute("data-switch-on");
