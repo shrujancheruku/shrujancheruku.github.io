@@ -6,6 +6,8 @@ import StatusBar from "../components/StatusBar.astro";
 import Windows from "../components/Windows.astro";
 import type { AddressData } from "../lib/addresses";
 import { getArchive, getFeatured } from "../lib/projects";
+// PROTOTYPE (map #195, ticket #198): the switch-on variants
+import type { SWITCH_ONS } from "../lib/prototype-switch-on";
 import { cardPathFor } from "../lib/share";
 import {
   CRT_KEY,
@@ -16,9 +18,9 @@ import {
   THEMES,
 } from "../lib/themes";
 import { createWorkspaces, firstStepOf } from "../lib/workspaces";
-// PROTOTYPE (map #195, ticket #198): the switch-on variants
-import { SWITCH_ONS } from "../lib/prototype-switch-on";
-const protoOn = import.meta.env.DEV ? SWITCH_ONS : null;
+
+// PROTOTYPE (ticket #202): the switch-on does not play; only hand flips
+const protoOn = null as typeof SWITCH_ONS | null;
 
 interface Props {
   title: string;
@@ -268,6 +270,13 @@ const workspacePaths = workspaces.map(
       }
       html[data-leaving] .screen::after {
         opacity: 0;
+        transition: opacity var(--ld);
+      }
+      /* PROTOTYPE (ticket #202): glow and glass fading back in as the effect grows */
+      html[data-arriving] .screen {
+        transition: text-shadow var(--ld), box-shadow var(--ld);
+      }
+      html[data-arriving] .screen::after {
         transition: opacity var(--ld);
       }
       .proto-mark {

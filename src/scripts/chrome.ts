@@ -12,6 +12,7 @@ import {
   type ThemeName,
 } from "../lib/themes";
 import { addresses } from "./page-data";
+import { protoFlip } from "./prototype-crt-flip";
 
 const root = document.documentElement;
 const store = (() => {
@@ -47,6 +48,10 @@ function setTheme(next: ThemeName): void {
 /** The crt effect itself is drawn by #34; here only its state, memory and the root attribute. */
 function showCrt(): void {
   root.dataset.crt = crt ? "on" : "off";
+  showCrtButton();
+}
+// PROTOTYPE (ticket #202): the toggle's own state, apart from the screen's
+function showCrtButton(): void {
   crtButton?.setAttribute("aria-pressed", String(crt));
   for (const el of document.querySelectorAll("[data-crt-state]"))
     el.textContent = crt ? "on" : "off";
@@ -72,7 +77,8 @@ document.addEventListener("click", (e) => {
 crtButton?.addEventListener("click", () => {
   crt = !crt;
   saveCrt(store, crt);
-  showCrt();
+  showCrtButton();
+  protoFlip(crt);
 });
 
 addEventListener("keydown", (e: KeyboardEvent) => {
@@ -89,7 +95,8 @@ addEventListener("keydown", (e: KeyboardEvent) => {
   else if (command.type === "crt") {
     crt = !crt;
     saveCrt(store, crt);
-    showCrt();
+    showCrtButton();
+    protoFlip(crt);
   }
 });
 
