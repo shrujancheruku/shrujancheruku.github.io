@@ -113,18 +113,16 @@ async function arriveAs(
 /**
  * Playwright's `test`, loading the desktop as a `visitor` (`later` unless a
  * spec says `test.use({ visitor })`). Every spec imports this `test`. The
- * visitor also arrives in contexts a test opens itself with
- * `browser.newContext()` or `browser.newPage()`.
+ * visitor arrives in every context made while a test runs, through
+ * `browser.newContext()`: the test's own `context` and `page`, and contexts
+ * the test opens itself with `browser.newContext()` or `browser.newPage()`.
+ * Contexts made in `beforeAll` get no visitor.
  */
 export const test = base.extend<{
   visitor: Visitor;
   arrivals: undefined;
 }>({
   visitor: ["later", { option: true }],
-  context: async ({ context, visitor }, use) => {
-    await arriveAs(context, visitor);
-    await use(context);
-  },
   arrivals: [
     async ({ browser, visitor }, use) => {
       const own = Object.hasOwn(browser, "newContext");
