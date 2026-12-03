@@ -735,13 +735,8 @@ document.fonts?.ready.then(remeasure);
 
 const html = document.documentElement;
 const picture = document.querySelector<HTMLElement>(".picture");
-const crtStore = (() => {
-  try {
-    return localStorage;
-  } catch {
-    return undefined;
-  }
-})();
+// the head script's decision: the automatic drain follows the switch-on
+const drains = html.dataset.drain === "true";
 const CUT = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 /** CSS alone lifted the dark (the 3 s failsafe) before this script placed the windows. */
@@ -762,7 +757,7 @@ function switchOn(): void {
     if (done) return;
     done = true;
     for (const type of CUT) removeEventListener(type, settle, true);
-    lookSettled(crtStore);
+    lookSettled(drains);
   };
   for (const type of CUT)
     addEventListener(type, settle, { capture: true, passive: true });
@@ -782,7 +777,7 @@ function switchOn(): void {
 /** The first appearance: every window slides in, and any input waits for them. */
 function appear(): void {
   if (html.dataset.switchOn === "hold") {
-    if (forfeited()) lookSettled(crtStore);
+    if (forfeited()) lookSettled(drains);
     else {
       // the windows are at rest, and the switch-on stands in for first appearance
       ended();
