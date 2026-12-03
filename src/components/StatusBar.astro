@@ -175,6 +175,34 @@ const { workspaces } = Astro.props;
     color: var(--ac);
   }
 
+  /* the automatic drain has arrived: the icon pops and a ring in the accent colour spreads and fades. The pop is on the icon, not the button: the button holds the tooltip. */
+  .ib[data-ring] {
+    animation: crt-ring 600ms ease-out;
+  }
+
+  .ib[data-ring] svg {
+    animation: crt-pop 600ms ease-out;
+  }
+
+  @keyframes crt-ring {
+    0% {
+      box-shadow:
+        0 0 0 0 var(--ac),
+        0 0 18px 4px var(--ac);
+    }
+    100% {
+      box-shadow:
+        0 0 0 16px transparent,
+        0 0 0 0 transparent;
+    }
+  }
+
+  @keyframes crt-pop {
+    0% {
+      transform: scale(1.4);
+    }
+  }
+
   .ib.th i {
     width: 16px;
     height: 16px;

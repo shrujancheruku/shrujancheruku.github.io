@@ -36,6 +36,7 @@ import {
   type Workspace,
 } from "../lib/workspaces";
 import { layoutReader, pagedWindows } from "./layout-reader";
+import { settled as lookSettled } from "./look";
 import { createMotionPlayer, css } from "./motion-player";
 import { addresses, model } from "./page-data";
 import { showPage } from "./paged";
@@ -734,6 +735,13 @@ document.fonts?.ready.then(remeasure);
 
 const html = document.documentElement;
 const picture = document.querySelector<HTMLElement>(".picture");
+const crtStore = (() => {
+  try {
+    return localStorage;
+  } catch {
+    return undefined;
+  }
+})();
 const CUT = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 /** CSS alone lifted the dark (the 3 s failsafe) before this script placed the windows. */
@@ -752,7 +760,7 @@ function switchOn(): void {
   const settle = (): void => {
     for (const type of CUT) removeEventListener(type, settle, true);
     picture?.removeEventListener("animationend", ended_);
-    delete html.dataset.switchOn;
+    lookSettled(crtStore);
   };
   const ended_ = (e: AnimationEvent): void => {
     if (e.target === picture && e.animationName === "switch-on-fade") settle();
@@ -766,7 +774,7 @@ function switchOn(): void {
 /** The first appearance: every window slides in, and any input waits for them. */
 function appear(): void {
   if (html.dataset.switchOn === "hold") {
-    if (forfeited()) delete html.dataset.switchOn;
+    if (forfeited()) lookSettled(crtStore);
     else {
       // the windows are at rest, and the switch-on stands in for first appearance
       ended();

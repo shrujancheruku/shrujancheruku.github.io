@@ -11,6 +11,7 @@ import {
   type ThemeName,
 } from "../lib/themes";
 import { pressCrt } from "./crt-motion";
+import { DRAINED, draining, leave } from "./look";
 import { addresses } from "./page-data";
 
 const root = document.documentElement;
@@ -71,12 +72,19 @@ document.addEventListener("click", (e) => {
 });
 /** A flip of the toggle (the button or E): the only write of the crt choice. The toggle and the choice change on the press; the screen drains or fills. */
 function flipCrt(): void {
-  crt = pressCrt(crt);
+  // the automatic drain leaves the toggle's state on until it arrives; a press then turns it round
+  crt = pressCrt(draining() ? false : crt);
+  leave();
   saveCrt(store, crt);
   showCrt();
 }
 
 crtButton?.addEventListener("click", flipCrt);
+// the automatic drain has arrived: the effect is off, and nothing is saved
+addEventListener(DRAINED, () => {
+  crt = false;
+  showCrt();
+});
 
 addEventListener("keydown", (e: KeyboardEvent) => {
   const t = e.target;

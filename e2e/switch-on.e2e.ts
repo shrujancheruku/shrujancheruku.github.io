@@ -67,14 +67,22 @@ const chose = (page: Page, choice: "on" | "off") =>
   }, choice);
 
 test.describe("the switch-on, in order", () => {
-  test("no stored choice: hold, fade, then absent; the effect stays on", async ({
+  test("no stored choice: hold, fade, the look, the drain, then absent; the effect ends off", async ({
     page,
   }) => {
     await recordPhases(page);
     await ready(page);
-    await expect(root(page)).not.toHaveAttribute("data-switch-on");
-    expect(await phases(page)).toEqual(["hold", "fade", null]);
-    await expect(root(page)).toHaveAttribute("data-crt", "on");
+    await expect(root(page)).not.toHaveAttribute("data-switch-on", {
+      timeout: 10_000,
+    });
+    expect(await phases(page)).toEqual([
+      "hold",
+      "fade",
+      "preview",
+      "drain",
+      null,
+    ]);
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
   });
 
   test('a stored "on": the switch-on plays and the effect is kept', async ({
@@ -127,8 +135,16 @@ test.describe("the switch-on, in order", () => {
     });
     await recordPhases(page);
     await ready(page);
-    await expect(root(page)).not.toHaveAttribute("data-switch-on");
-    expect(await phases(page)).toEqual(["hold", "fade", null]);
+    await expect(root(page)).not.toHaveAttribute("data-switch-on", {
+      timeout: 10_000,
+    });
+    expect(await phases(page)).toEqual([
+      "hold",
+      "fade",
+      "preview",
+      "drain",
+      null,
+    ]);
   });
 });
 
@@ -247,8 +263,11 @@ test.describe("the two ceilings, from declared timings", () => {
       "data-ready",
       "true",
     );
-    await expect(root(page)).not.toHaveAttribute("data-switch-on");
-    expect(await phases(page)).toEqual(["hold", null]);
+    // the switch-on is forfeited, but the look and the drain still follow
+    await expect(root(page)).not.toHaveAttribute("data-switch-on", {
+      timeout: 10_000,
+    });
+    expect(await phases(page)).toEqual(["hold", "preview", "drain", null]);
     await expect(page.locator("main.area")).toHaveAttribute(
       "data-retiling",
       "false",
@@ -268,9 +287,14 @@ test.describe("the cut: the input still does its job", () => {
     );
   });
 
+  /** The cut: the dark is gone at once, and the look and the drain still follow. */
   const cut = async (page: Page) => {
-    await expect(root(page)).not.toHaveAttribute("data-switch-on");
+    await expect(root(page)).toHaveAttribute("data-switch-on", /preview|drain/);
     expect(await pictureFilter(page)).toBe("none");
+    await expect(root(page)).not.toHaveAttribute("data-switch-on", {
+      timeout: 10_000,
+    });
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
   };
 
   test("a key cuts and steps", async ({ page }) => {
@@ -307,7 +331,11 @@ test.describe("phone", () => {
       "true",
     );
     await (await barItem(page, "timeline")).tap();
-    await expect(root(page)).not.toHaveAttribute("data-switch-on");
+    await expect(root(page)).toHaveAttribute("data-switch-on", /preview|drain/);
     await expectWorkspace(page, "timeline");
+    await expect(root(page)).not.toHaveAttribute("data-switch-on", {
+      timeout: 10_000,
+    });
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
   });
 });
