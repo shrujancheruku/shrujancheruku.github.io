@@ -236,6 +236,7 @@ for (const [name, phone] of [
     test("a press during the dips puts the effect back on at once", async ({
       page,
     }) => {
+      await record(page);
       await inTheLook(page);
       await intoTheDrain(page);
       await page.clock.runFor(100);
@@ -245,6 +246,28 @@ for (const [name, phone] of [
       expect(await stored(page)).toBe("on");
       await page.clock.runFor(3000);
       await expect(root(page)).toHaveAttribute("data-crt", "on");
+      expect(await rings(page)).toBe(0);
+    });
+
+    test("E during the dips of the automatic drain: no ring, the effect on and pressed, on saved", async ({
+      page,
+    }) => {
+      await record(page);
+      await inTheLook(page);
+      await intoTheDrain(page);
+      // 25 ms in, the dips have the effect dim and the toggle unpressed
+      await page.clock.runFor(25);
+      expect(await pressed(page)).toBe("false");
+      await page.keyboard.press("e");
+      expect(await rings(page)).toBe(0);
+      await expect(toggle(page)).not.toHaveAttribute("data-ring");
+      expect(await pressed(page)).toBe("true");
+      await expect(page.locator("[data-crt-state]")).toHaveText("on");
+      expect(await phase(page)).toBeNull();
+      await page.clock.runFor(3000);
+      await expect(root(page)).toHaveAttribute("data-crt", "on");
+      expect(await stored(page)).toBe("on");
+      expect(await rings(page)).toBe(0);
     });
 
     test("other inputs during the drain do their normal job and the drain plays out", async ({

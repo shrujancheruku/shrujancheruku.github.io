@@ -147,11 +147,16 @@ export function startCrtMotion(
 
 /**
  * A hand flip of the toggle (the button or E), `wasOn` being its state before
- * the press. Turns a motion round from where it is. Returns the choice to keep.
+ * the press. Turns a motion round from where it is, dropping the callbacks of
+ * the motion it takes over (the automatic drain's ring is never a hand flip's).
+ * Returns the choice to keep.
  * With reduced motion the effect changes at once.
  */
 export function pressCrt(wasOn: boolean): boolean {
   const pressed = flip(where(), wasOn);
+  // a hand flip takes over: the motion it ends is not arriving by itself
+  arrived = undefined;
+  watching = undefined;
   if (pressed.motion && !reduced.matches) startCrtMotion(pressed.motion);
   else rest(pressed.choice);
   return pressed.choice;
