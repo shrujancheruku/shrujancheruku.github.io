@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { CRT_KEY } from "../src/lib/themes";
 import { allPhones, ready, settle, test } from "./desktop";
 import { unseen } from "./fit";
 import { warmUpTouch } from "./helpers";
@@ -106,11 +107,11 @@ test.describe("desktop", () => {
     for (const crt of ["on", "off"]) {
       test(`shows in ${theme} with the crt effect ${crt}`, async ({ page }) => {
         await page.addInitScript(
-          ([t, c]) => {
+          ([t, c, key]) => {
             localStorage.setItem("theme", t);
-            localStorage.setItem("crt", c);
+            localStorage.setItem(key, c);
           },
-          [theme, crt] as [string, string],
+          [theme, crt, CRT_KEY] as [string, string, string],
         );
         await ready(page);
         await expect(cue(page)).toBeVisible();

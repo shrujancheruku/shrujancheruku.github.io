@@ -4,6 +4,7 @@
 // declared timings through getAnimations(), and each also gets one real run
 // asserting order and outcome only.
 import { expect, type Page } from "@playwright/test";
+import { chose, freezeFade, phases, recordPhases, root, stored } from "./crt";
 import {
   barItem,
   expectStep,
@@ -18,53 +19,10 @@ import { flick } from "./helpers";
 
 test.use({ visitor: "new" });
 
-const root = (page: Page) => page.locator("html");
-
-/** Every value `data-switch-on` takes on this page, in order (null: removed). */
-const phases = (page: Page): Promise<(string | null)[]> =>
-  page.evaluate(
-    () => (window as unknown as { __phases: (string | null)[] }).__phases,
-  );
-
-/** Record `data-switch-on` from the first moment of every load. */
-async function recordPhases(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __phases: (string | null)[] };
-    w.__phases = [];
-    new MutationObserver(() => {
-      const v = document.documentElement.getAttribute("data-switch-on");
-      if (w.__phases.at(-1) !== v) w.__phases.push(v);
-    }).observe(document, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-switch-on"],
-    });
-  });
-}
-
-/**
- * Hold the fade on its first frame, so an input can arrive "during" it on any
- * machine. Only the play state changes: the attribute and the keyframes are
- * the page's own.
- */
-async function freezeFade(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const s = document.createElement("style");
-    s.textContent =
-      'html[data-switch-on="fade"] .picture{animation-play-state:paused!important}';
-    document.documentElement.append(s);
-  });
-}
-
 const pictureFilter = (page: Page) =>
   page
     .locator(".picture")
     .evaluate((e) => getComputedStyle(e as HTMLElement).filter);
-
-const chose = (page: Page, choice: "on" | "off") =>
-  page.addInitScript((c) => {
-    if (localStorage.getItem("crt") === null) localStorage.setItem("crt", c);
-  }, choice);
 
 test.describe("the switch-on, in order", () => {
   test("no stored choice: hold, fade, the look, the drain, then absent; the effect ends off", async ({
@@ -94,7 +52,7 @@ test.describe("the switch-on, in order", () => {
     await expect(root(page)).not.toHaveAttribute("data-switch-on");
     expect(await phases(page)).toEqual(["hold", "fade", null]);
     await expect(root(page)).toHaveAttribute("data-crt", "on");
-    expect(await page.evaluate(() => localStorage.getItem("crt"))).toBe("on");
+    expect(await stored(page)).toBe("on");
   });
 
   test('a stored "off": no hold, no fade', async ({ page }) => {

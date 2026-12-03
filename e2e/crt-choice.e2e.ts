@@ -1,20 +1,11 @@
 // The crt choice and the session (#206, "The crt choice and the decision"):
 // the effect's state as each load of a browser session begins, for each stored
 // choice. Real visitors, so nothing is set up front but the stored choice.
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { chose, root, stored } from "./crt";
 import { phones, ready, test } from "./desktop";
 
 test.use({ visitor: "new" });
-
-const root = (page: Page) => page.locator("html");
-
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem("crt"));
-
-/** A visitor who chose `choice` in an earlier session: stored before the first load, never rewritten. */
-const chose = (page: Page, choice: "on" | "off") =>
-  page.addInitScript((c) => {
-    if (localStorage.getItem("crt") === null) localStorage.setItem("crt", c);
-  }, choice);
 
 for (const [name, phone] of [
   ["wide screen", {}] as const,

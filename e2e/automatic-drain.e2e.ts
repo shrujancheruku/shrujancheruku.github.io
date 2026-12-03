@@ -6,68 +6,25 @@
 // are CSS): the fade is held on its first frame and ended by hand, so the
 // settle, and with it the 1.5 s look, starts exactly when the test says.
 import { expect, type Page } from "@playwright/test";
+import {
+  chose,
+  endFade,
+  freezeFade,
+  phase,
+  phases,
+  recordPhases,
+  rings,
+  root,
+  stored,
+  toggle,
+} from "./crt";
 import { addressesOf, phones, ready, test } from "./desktop";
 
 test.use({ visitor: "new" });
 
-const root = (page: Page) => page.locator("html");
-const toggle = (page: Page) => page.getByRole("button", { name: "crt effect" });
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem("crt"));
-const phase = (page: Page) =>
-  root(page).evaluate((r) => r.dataset.switchOn ?? null);
 const motion = (page: Page) =>
   root(page).evaluate((r) => r.dataset.crtMotion ?? null);
 const pressed = (page: Page) => toggle(page).getAttribute("aria-pressed");
-
-/** Every value `data-switch-on` takes, and every time the toggle gets a ring, in order. */
-async function record(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const w = window as unknown as {
-      __phases: (string | null)[];
-      __rings: number;
-    };
-    w.__phases = [];
-    w.__rings = 0;
-    new MutationObserver((records) => {
-      const r = document.documentElement;
-      const v = r.getAttribute("data-switch-on");
-      if (w.__phases.at(-1) !== v) w.__phases.push(v);
-      for (const m of records)
-        if (
-          m.attributeName === "data-ring" &&
-          (m.target as HTMLElement).hasAttribute("data-ring")
-        )
-          w.__rings++;
-    }).observe(document, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["data-switch-on", "data-ring"],
-    });
-  });
-}
-const phases = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as { __phases: (string | null)[] }).__phases,
-  );
-const rings = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __rings: number }).__rings);
-
-/** Hold the fade on its first frame, so it ends only when `endFade` says. */
-async function freezeFade(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const s = document.createElement("style");
-    s.textContent =
-      'html[data-switch-on="fade"] .picture{animation-play-state:paused!important}';
-    document.documentElement.append(s);
-  });
-}
-
-/** The switch-on settles on its own: its 900 ms fade ends. */
-const endFade = (page: Page) =>
-  page.evaluate(() => {
-    for (const a of document.querySelector(".picture")?.getAnimations() ?? [])
-      a.finish();
-  });
 
 /** The new visitor's desktop in the fade, its fade held, its clock held. */
 async function inTheFade(page: Page, path = "/"): Promise<void> {
@@ -103,7 +60,7 @@ for (const [name, phone] of [
     test("no stored choice: preview 1.5 s after the settle, then the drain by itself, ending off with the toggle unpressed and nothing saved", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await expect(root(page)).toHaveAttribute("data-crt", "on");
       expect(await pressed(page)).toBe("true");
@@ -130,7 +87,7 @@ for (const [name, phone] of [
     test("the toggle's pressed state flickers with the dips; on arrival the ring plays once, 600 ms", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await intoTheDrain(page);
       await page.clock.runFor(25);
@@ -162,7 +119,7 @@ for (const [name, phone] of [
     });
 
     test("the ring never plays on a hand flip", async ({ page }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await page.keyboard.press("e");
       await page.clock.runFor(3000);
@@ -178,7 +135,7 @@ for (const [name, phone] of [
     test("a flip during the look drains with no ring and saves off; the automatic drain never plays", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await page.clock.runFor(700);
       await page.keyboard.press("e");
@@ -195,7 +152,7 @@ for (const [name, phone] of [
     test("a flip during the switch-on drains with no ring, saves off, and the look never starts", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheFade(page);
       await page.keyboard.press("e");
       await page.clock.runFor(5000);
@@ -209,7 +166,7 @@ for (const [name, phone] of [
     test("a flip during the automatic drain turns it round: it fills back, on is saved, no ring", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await intoTheDrain(page);
       await page.clock.runFor(260 + 400);
@@ -236,7 +193,7 @@ for (const [name, phone] of [
     test("a press during the dips puts the effect back on at once", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await intoTheDrain(page);
       await page.clock.runFor(100);
@@ -252,7 +209,7 @@ for (const [name, phone] of [
     test("E during the dips of the automatic drain: no ring, the effect on and pressed, on saved", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await intoTheDrain(page);
       // 25 ms in, the dips have the effect dim and the toggle unpressed
@@ -273,7 +230,7 @@ for (const [name, phone] of [
     test("other inputs during the drain do their normal job and the drain plays out", async ({
       page,
     }) => {
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await intoTheDrain(page);
       await page.clock.runFor(300);
@@ -290,11 +247,8 @@ for (const [name, phone] of [
     });
 
     test("a stored on: no look, no drain, no ring", async ({ page }) => {
-      await page.addInitScript(() => {
-        if (localStorage.getItem("crt") === null)
-          localStorage.setItem("crt", "on");
-      });
-      await record(page);
+      await chose(page, "on");
+      await recordPhases(page);
       await inTheFade(page);
       await endFade(page);
       await expect(root(page)).not.toHaveAttribute("data-switch-on");
@@ -321,7 +275,7 @@ for (const [name, phone] of [
           );
         } as typeof real;
       });
-      await record(page);
+      await recordPhases(page);
       await inTheLook(page);
       await page.clock.runFor(1500 + 2000);
       await expect(root(page)).toHaveAttribute("data-crt", "off");
@@ -346,7 +300,7 @@ test.describe("once per session", () => {
     const deep = (await addressesOf(page)).find((a) => a !== "/") ?? "/";
     const fresh = await browser.newContext();
     const visit = await fresh.newPage();
-    await record(visit);
+    await recordPhases(visit);
     await visit.goto(deep);
     await expect(visit.locator("html")).toHaveAttribute(
       "data-switch-on",
@@ -398,7 +352,7 @@ test.describe("once per session", () => {
     page,
     browser,
   }) => {
-    await record(page);
+    await recordPhases(page);
     await ready(page);
     await expect(root(page)).toHaveAttribute("data-crt", "off", {
       timeout: 10_000,
@@ -407,7 +361,7 @@ test.describe("once per session", () => {
     expect(first).toEqual(["hold", "fade", "preview", "drain", null]);
     const fresh = await browser.newContext();
     const again = await fresh.newPage();
-    await record(again);
+    await recordPhases(again);
     await again.goto("/");
     await expect(again.locator("html")).toHaveAttribute("data-crt", "off", {
       timeout: 10_000,
@@ -429,7 +383,7 @@ test.describe("once per session", () => {
           },
         });
     });
-    await record(page);
+    await recordPhases(page);
     const whole = ["hold", "fade", "preview", "drain", null];
     for (const load of [() => page.goto("/"), () => page.reload()]) {
       await load();
@@ -447,7 +401,7 @@ test.describe("the failsafe and the cut are followed by the look and the drain",
   test("the failsafe: the late script's ordinary first appearance, then the look and the drain", async ({
     page,
   }) => {
-    await record(page);
+    await recordPhases(page);
     let release: () => void = () => {};
     const held = new Promise<void>((r) => {
       release = r;

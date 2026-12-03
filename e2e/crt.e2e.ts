@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { CRT_KEY } from "../src/lib/themes";
 import { expectAreaText, ready, test } from "./desktop";
 
 const frames = (page: Page) =>
@@ -163,7 +164,10 @@ for (const theme of Object.keys(expectation) as (keyof typeof expectation)[]) {
     }, theme);
     const shoot = async (crt: "on" | "off") => {
       await page.goto("/");
-      await page.evaluate((c) => localStorage.setItem("crt", c), crt);
+      await page.evaluate(([key, c]) => localStorage.setItem(key, c), [
+        CRT_KEY,
+        crt,
+      ] as const);
       await ready(page);
       await expect(page.locator("html")).toHaveAttribute("data-crt", crt);
       // Let the boot and the key tips settle; freeze animations and the caret so the frame is stable.
