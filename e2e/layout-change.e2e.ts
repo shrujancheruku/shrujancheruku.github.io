@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   expectNotRetiling,
   isOneScreen,
@@ -6,6 +6,7 @@ import {
   PHONES,
   ready,
   settle,
+  test,
   whereOf,
 } from "./desktop";
 import { SWIPES, swipeScreen, warmUpTouch } from "./helpers";

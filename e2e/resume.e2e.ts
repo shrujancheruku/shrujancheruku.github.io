@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { expectNoDesktop } from "./desktop";
+import { expectNoDesktop, test } from "./desktop";
 
 const PDF = "/shrujan-cheruku-resume.pdf";
 // a phone number: 3-3-4 digits with separators, optionally +1 and brackets

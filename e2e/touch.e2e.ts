@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   areaBox,
   barItem,
@@ -11,6 +11,7 @@ import {
   settle,
   shown,
   stepOf,
+  test,
 } from "./desktop";
 
 test.use(PHONES["Pixel 7"]);

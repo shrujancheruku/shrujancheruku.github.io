@@ -2,8 +2,8 @@
 // window goes up and out while the next comes in from below (the reverse going
 // back), the stack doesn't move, and the tiles end exactly where they were.
 // Shape only, never timing: every frame is sampled.
-import { expect, type Page, test } from "@playwright/test";
-import { areaBox, expectNotRetiling, ready, settle } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { areaBox, expectNotRetiling, ready, settle, test } from "./desktop";
 import { type Box, framesOf } from "./helpers";
 
 const IDS = ["copy-1", "comp-1", "copy-2", "comp-2", "stack"] as const;

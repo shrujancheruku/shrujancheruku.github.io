@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   atEnd,
   expectOpen,
@@ -9,6 +9,7 @@ import {
   stepNow,
   stepOf,
   stepOfProject,
+  test,
   whereOf,
 } from "./desktop";
 import { SWIPES, swipeScreen, warmUpTouch } from "./helpers";

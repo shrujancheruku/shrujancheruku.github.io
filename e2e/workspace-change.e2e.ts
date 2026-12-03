@@ -6,7 +6,7 @@
 // Shape only, never timing: every frame is sampled and checked for direction,
 // the order windows start moving in, how far they travel, no frame jumping,
 // and the final rectangles.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   areaBox,
   areaOverflow,
@@ -18,6 +18,7 @@ import {
   probe,
   ready,
   settle,
+  test,
   type WorkspaceId,
 } from "./desktop";
 import { type Box, framesOf } from "./helpers";

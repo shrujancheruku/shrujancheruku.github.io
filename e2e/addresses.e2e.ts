@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   ready as boot,
   expectStep,
   goTo,
   settle,
   stepOf,
+  test,
   type WorkspaceId,
   workspaceOf,
 } from "./desktop";

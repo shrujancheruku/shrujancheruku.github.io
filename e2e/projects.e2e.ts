@@ -1,5 +1,13 @@
-import { expect, test } from "@playwright/test";
-import { areaBox, expectStep, ready, settle, shown, stepOf } from "./desktop";
+import { expect } from "@playwright/test";
+import {
+  areaBox,
+  expectStep,
+  ready,
+  settle,
+  shown,
+  stepOf,
+  test,
+} from "./desktop";
 
 const SLUGS = ["issho", "rapid-radiology", "orca-flow", "unmacos"];
 test("scrolling steps through the featured projects in order, one at a time", async ({

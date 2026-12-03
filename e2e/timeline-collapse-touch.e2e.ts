@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   allPhones,
   expectScreens,
@@ -6,10 +6,11 @@ import {
   type PhoneName,
   ready,
   settle,
+  test,
   whereOf,
 } from "./desktop";
 import { unseen } from "./fit";
-import { crtOff, warmUpTouch } from "./helpers";
+import { warmUpTouch } from "./helpers";
 
 // On a phone the timeline step is two screens: the timeline alone, its entries
 // collapsed to their headings (a tap opens or closes one), then education over
@@ -53,9 +54,6 @@ const expanded = (page: Page) =>
 for (const [name, phone] of allPhones()) {
   test.describe(name, () => {
     test.use(phone);
-    // the entries, not the crt effect: its software-drawn frames starved the
-    // taps and settles on a busy CI runner (see crtOff)
-    test.beforeEach(({ page }) => crtOff(page));
 
     test("the timeline step is exactly two screens, neither paged: the timeline, then education over skills", async ({
       page,

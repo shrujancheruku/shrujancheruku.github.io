@@ -3,8 +3,8 @@
 // with the neighbours that re-tile beside it. Shape only, never timing: every
 // frame is sampled and checked for its edge, direction, the shared border, no
 // frame jumping back, and the right final rectangles.
-import { expect, type Page, test } from "@playwright/test";
-import { areaBox, expectNotRetiling, ready, settle } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { areaBox, expectNotRetiling, ready, settle, test } from "./desktop";
 import { type Box, framesOf } from "./helpers";
 
 /** A rectangle in percent of the tiling area. */

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   barItem,
   expectWorkspace,
@@ -6,6 +6,7 @@ import {
   modelOf,
   ready,
   settle,
+  test,
 } from "./desktop";
 
 const root = (page: Page) => page.locator("html");

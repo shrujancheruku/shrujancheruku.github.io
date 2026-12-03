@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { areaBox, goTo, PHONES, ready, settle } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { areaBox, goTo, PHONES, ready, settle, test } from "./desktop";
 
 test.use(PHONES["Pixel 7"]);
 

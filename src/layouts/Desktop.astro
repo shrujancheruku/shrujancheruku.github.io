@@ -7,8 +7,8 @@ import Windows from "../components/Windows.astro";
 import type { AddressData } from "../lib/addresses";
 import { getArchive, getFeatured } from "../lib/projects";
 import { cardPathFor } from "../lib/share";
+import { headScript } from "../lib/switch-on";
 import {
-  CRT_KEY,
   DEFAULT_THEME,
   swatch,
   THEME_KEY,
@@ -55,14 +55,14 @@ const themeCss = THEME_NAMES.map(
       `--swatch:${swatch(THEMES[n])}`,
     ].join(";")}}`,
 ).join("");
-const themeBoot = { names: THEME_NAMES, themeKey: THEME_KEY, crtKey: CRT_KEY };
+const themeBoot = { names: THEME_NAMES, themeKey: THEME_KEY };
 const workspacePaths = workspaces.map(
   (_, i) => addresses.byStep[firstStepOf(workspaces, i)] ?? "/",
 );
 ---
 
 <!doctype html>
-<html lang="en" data-theme={DEFAULT_THEME} data-crt="on">
+<html lang="en" data-theme={DEFAULT_THEME} data-crt="off">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -70,14 +70,15 @@ const workspacePaths = workspaces.map(
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <style is:global set:html={themeCss} />
-    <!-- before first paint: the remembered theme and crt choice, paper and on if there is none -->
+    <!-- before first paint: the remembered theme, paper if there is none -->
     <script is:inline define:vars={{ boot: themeBoot }}>
       try {
         const t = localStorage.getItem(boot.themeKey);
         if (t && boot.names.includes(t)) document.documentElement.dataset.theme = t;
-        if (localStorage.getItem(boot.crtKey) === "off") document.documentElement.dataset.crt = "off";
       } catch {}
     </script>
+    <!-- before first paint: the decision (src/lib/switch-on.ts) sets the crt effect, the session marker and the switch-on's mark; with scripting off the effect stays off -->
+    <script is:inline set:html={headScript()} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <ShareHead path={path} title={title} description={description} card={card} />
@@ -152,7 +153,11 @@ const workspacePaths = workspaces.map(
   }
 
   :global(html[data-crt="on"]) .screen {
-    text-shadow: 0 0 0.45em color-mix(in srgb, currentColor 40%, transparent);
+    /* a tight phosphor core (#197's glow), not a soft halo */
+    text-shadow:
+      0 0 0.5px currentColor,
+      0 0 2px color-mix(in srgb, currentColor 55%, transparent),
+      0 0 0.6em color-mix(in srgb, currentColor 22%, transparent);
     box-shadow:
       0 0 0 2px #000,
       0 0 0 6px #1d1d20,
