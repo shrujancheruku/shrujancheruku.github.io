@@ -73,10 +73,13 @@ export const rings = (page: Page): Promise<number> =>
  */
 export async function freezeFade(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const s = document.createElement("style");
-    s.textContent =
-      'html[data-switch-on="fade"] .picture{animation-play-state:paused!important}';
-    document.documentElement.append(s);
+    // an init script runs before the document has a root element, so the rule
+    // is an adopted sheet, not a <style> appended to <html>
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      'html[data-switch-on="fade"] .picture{animation-play-state:paused!important}',
+    );
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   });
 }
 

@@ -757,18 +757,26 @@ const forfeited = (): boolean =>
 
 /** Start the fade on the placed windows; it ends on its own or on the first input. */
 function switchOn(): void {
+  let done = false;
   const settle = (): void => {
+    if (done) return;
+    done = true;
     for (const type of CUT) removeEventListener(type, settle, true);
-    picture?.removeEventListener("animationend", ended_);
     lookSettled(crtStore);
-  };
-  const ended_ = (e: AnimationEvent): void => {
-    if (e.target === picture && e.animationName === "switch-on-fade") settle();
   };
   for (const type of CUT)
     addEventListener(type, settle, { capture: true, passive: true });
-  picture?.addEventListener("animationend", ended_);
   html.dataset.switchOn = "fade";
+  // the fade's own promise, not animationend: Chromium can drop the event for
+  // a fade finished before it ever ticked. A cancelled fade (the cut moved the
+  // mark on) settles too, and no fade at all (no picture) settles at once.
+  const fade = picture
+    ?.getAnimations()
+    .find(
+      (a) => a instanceof CSSAnimation && a.animationName === "switch-on-fade",
+    );
+  if (fade) fade.finished.then(settle, settle);
+  else settle();
 }
 
 /** The first appearance: every window slides in, and any input waits for them. */
