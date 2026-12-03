@@ -302,6 +302,57 @@ test.describe("wide screen", () => {
     }
   });
 
+  test.describe("a switch-on load", () => {
+    test.use({ visitor: "new" });
+
+    test("on a switch-on load the windows are at rest from the first sampled frame and never re-tile", async ({
+      page,
+    }) => {
+      await page.addInitScript((sel) => {
+        const w = window as unknown as {
+          __seen: { rects: string; retiling: string | undefined }[];
+        };
+        w.__seen = [];
+        const tick = () => {
+          const area = document.querySelector<HTMLElement>("main.area");
+          const shown = [...document.querySelectorAll<HTMLElement>(sel)].filter(
+            (p) => getComputedStyle(p).display !== "none",
+          );
+          if (area?.dataset.ready === "true" && shown.length > 0)
+            w.__seen.push({
+              rects: JSON.stringify(
+                shown.map((p) => {
+                  const b = p.getBoundingClientRect();
+                  return [b.left, b.top, b.width, b.height];
+                }),
+              ),
+              retiling: area.dataset.retiling,
+            });
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }, PANES);
+      await page.goto("/");
+      await booted(page);
+      await expect(page.locator("html")).not.toHaveAttribute("data-switch-on");
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => r(null))),
+      );
+      const seen = await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __seen: { rects: string; retiling: string | undefined }[];
+            }
+          ).__seen,
+      );
+      expect(seen.length).toBeGreaterThan(3);
+      // at rest on the first sampled frame, and the same on every frame after
+      expect(new Set(seen.map((s) => s.rects)).size).toBe(1);
+      expect(seen.every((s) => s.retiling === "false")).toBe(true);
+    });
+  });
+
   test("reduced motion: the step is simply there", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const run = await load(page, "/");

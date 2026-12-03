@@ -23,12 +23,12 @@ for (const [name, phone] of [
   test.describe(name, () => {
     test.use(phone);
 
-    test("no stored choice: the effect on, the switch-on marked on the first load; a reload lands with the effect off and nothing saved", async ({
+    test("no stored choice: the effect on, the switch-on has played and left no mark; a reload lands with the effect off and nothing saved", async ({
       page,
     }) => {
       await ready(page);
       await expect(root(page)).toHaveAttribute("data-crt", "on");
-      await expect(root(page)).toHaveAttribute("data-switch-on", "hold");
+      await expect(root(page)).not.toHaveAttribute("data-switch-on");
       await page.reload();
       await expect(root(page)).toHaveAttribute("data-crt", "off");
       await expect(root(page)).not.toHaveAttribute("data-switch-on");
@@ -38,13 +38,13 @@ for (const [name, phone] of [
       expect(await stored(page)).toBeNull();
     });
 
-    test('a stored "on": the effect on, marked on the first load; on, unmarked, on a later load', async ({
+    test('a stored "on": the effect on, switch-on played and settled; on, with no switch-on, on a later load', async ({
       page,
     }) => {
       await chose(page, "on");
       await ready(page);
       await expect(root(page)).toHaveAttribute("data-crt", "on");
-      await expect(root(page)).toHaveAttribute("data-switch-on", "hold");
+      await expect(root(page)).not.toHaveAttribute("data-switch-on");
       await page.reload();
       await expect(root(page)).toHaveAttribute("data-crt", "on");
       await expect(root(page)).not.toHaveAttribute("data-switch-on");
@@ -92,9 +92,9 @@ test("storage unavailable: every load is the session's first, and nothing throws
   });
   await ready(page);
   await expect(root(page)).toHaveAttribute("data-crt", "on");
-  await expect(root(page)).toHaveAttribute("data-switch-on", "hold");
+  await expect(root(page)).not.toHaveAttribute("data-switch-on");
   await page.reload();
   await expect(root(page)).toHaveAttribute("data-crt", "on");
-  await expect(root(page)).toHaveAttribute("data-switch-on", "hold");
+  await expect(root(page)).not.toHaveAttribute("data-switch-on");
   expect(errors).toEqual([]);
 });

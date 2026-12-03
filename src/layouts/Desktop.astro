@@ -100,6 +100,8 @@ const workspacePaths = workspaces.map(
   <body class="idle">
     <!-- The bezel: a permanent frame around the screen, CRT effect or not. -->
     <div class="screen">
+      <!-- The picture: everything the tube draws. It carries the switch-on's filter; the bezel ring and the glass stay on the screen. -->
+      <div class="picture">
       <StatusBar workspaces={workspaces} />
       <main class="area" data-step={step} data-workspace="0" data-boot-step={step} data-not-found={notFound ? "true" : undefined}>
         <Windows featured={featured} archive={archive} />
@@ -108,6 +110,7 @@ const workspacePaths = workspaces.map(
       </main>
       <!-- The crt effect's overlay: never takes clicks, selection or scrolling. -->
       <canvas id="crt-canvas" aria-hidden="true"></canvas>
+      </div>
     </div>
     <script type="application/json" id="desktop-addresses" set:html={JSON.stringify(addresses)} />
     <script type="application/json" id="desktop-model" set:html={JSON.stringify(workspaces)} />
@@ -134,6 +137,16 @@ const workspacePaths = workspaces.map(
     box-shadow:
       0 0 0 2px #000,
       0 0 0 6px #1d1d20;
+  }
+
+  /* the picture fills the screen; nothing here is transformed, so the paged windows' boot measurements hold */
+  .picture {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
   }
 
   #crt-canvas {
@@ -200,6 +213,46 @@ const workspacePaths = workspaces.map(
     :global(html[data-zoomed="true"]),
     :global(html[data-zoomed="true"] body) {
       touch-action: manipulation;
+    }
+  }
+</style>
+
+<!-- The switch-on (src/lib/switch-on.ts marks the load `hold`; the desktop script sets `fade` and removes the mark). Global: keyframe names must stay as written, the script and the tests read them. -->
+<style is:global>
+  /* the screen is near-black while the picture is dark */
+  html[data-switch-on] .screen {
+    background: #050506;
+  }
+
+  /* the hold: CSS alone, from first paint; if no windows are placed 3 s on, the dark lifts at once, with no fade */
+  html[data-switch-on="hold"] .picture {
+    filter: brightness(0) saturate(0) blur(3px);
+    animation: switch-on-failsafe 1ms linear 3s forwards;
+  }
+
+  @keyframes switch-on-failsafe {
+    0%,
+    100% {
+      filter: none;
+    }
+  }
+
+  /* the fade: 900 ms, once the windows are placed */
+  html[data-switch-on="fade"] .picture {
+    animation: switch-on-fade 900ms linear;
+  }
+
+  @keyframes switch-on-fade {
+    0% {
+      filter: brightness(0) saturate(0) blur(3px);
+      animation-timing-function: ease-in;
+    }
+    55% {
+      filter: brightness(0.5) saturate(0.35) blur(1.2px);
+      animation-timing-function: ease-out;
+    }
+    100% {
+      filter: none;
     }
   }
 </style>
