@@ -36,6 +36,7 @@ import {
   type Workspace,
 } from "../lib/workspaces";
 import { layoutReader, pagedWindows } from "./layout-reader";
+import { settled as lookSettled } from "./look";
 import { createMotionPlayer, css } from "./motion-player";
 import { addresses, model } from "./page-data";
 import { showPage } from "./paged";
@@ -725,8 +726,65 @@ addEventListener("resize", () => {
 });
 document.fonts?.ready.then(remeasure);
 
+// ---- the switch-on
+// The head script marks a load `hold` (src/lib/switch-on.ts): CSS keeps the
+// picture dark. Once the windows are at rest here, `fade` starts the 900 ms
+// keyframes and the mark goes when they end. The windows do not slide in, and
+// the wheel is not held. Any input cuts to the settled desktop and then does
+// its normal job (nothing is swallowed).
+
+const html = document.documentElement;
+const picture = document.querySelector<HTMLElement>(".picture");
+// the head script's decision: the automatic drain follows the switch-on
+const drains = html.dataset.drain === "true";
+const CUT = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+
+/** CSS alone lifted the dark (the 3 s failsafe) before this script placed the windows. */
+const forfeited = (): boolean =>
+  !!picture
+    ?.getAnimations()
+    .some(
+      (a) =>
+        a instanceof CSSAnimation &&
+        a.animationName === "switch-on-failsafe" &&
+        a.playState === "finished",
+    );
+
+/** Start the fade on the placed windows; it ends on its own or on the first input. */
+function switchOn(): void {
+  let done = false;
+  const settle = (): void => {
+    if (done) return;
+    done = true;
+    for (const type of CUT) removeEventListener(type, settle, true);
+    lookSettled(drains);
+  };
+  for (const type of CUT)
+    addEventListener(type, settle, { capture: true, passive: true });
+  html.dataset.switchOn = "fade";
+  // the fade's own promise, not animationend: Chromium can drop the event for
+  // a fade finished before it ever ticked. A cancelled fade (the cut moved the
+  // mark on) settles too, and no fade at all (no picture) settles at once.
+  const fade = picture
+    ?.getAnimations()
+    .find(
+      (a) => a instanceof CSSAnimation && a.animationName === "switch-on-fade",
+    );
+  if (fade) fade.finished.then(settle, settle);
+  else settle();
+}
+
 /** The first appearance: every window slides in, and any input waits for them. */
 function appear(): void {
+  if (html.dataset.switchOn === "hold") {
+    if (forfeited()) lookSettled(drains);
+    else {
+      // the windows are at rest, and the switch-on stands in for first appearance
+      ended();
+      switchOn();
+      return;
+    }
+  }
   if (!shown || reduced.matches) {
     ended();
     return;

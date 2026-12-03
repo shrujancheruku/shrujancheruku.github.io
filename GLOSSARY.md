@@ -53,8 +53,24 @@ How the desktop moves from one workspace to another. Nothing opens or closes: th
 _Avoid_: Page transition, slide, scroll, swipe
 
 **First appearance**:
-How a step's windows come on show when the desktop loads, at any address. Each window slides out of the edge of the desktop its tile sits on (right, else bottom, left, top) straight into its tile, one after another in tiling order; nothing re-tiles. On a phone, where every tile spans the width, the windows come from the right and left edges by turns, the first from the right. The wheel waits until every window is in. With reduced motion the step is simply there.
-_Avoid_: Launch, boot animation, intro, power-on; "opening a window" (that has neighbours giving up space)
+How a step's windows come on show when the desktop loads, at any address. Each window slides out of the edge of the desktop its tile sits on (right, else bottom, left, top) straight into its tile, one after another in tiling order; nothing re-tiles. On a phone, where every tile spans the width, the windows come from the right and left edges by turns, the first from the right. The wheel waits until every window is in. With reduced motion the step is simply there. It plays only on a load without a switch-on.
+_Avoid_: Launch, intro; "boot animation", "power-on" (those are the switch-on); "opening a window" (that has neighbours giving up space)
+
+**Switch-on**:
+How the desktop comes on the first time a visitor loads it in a browser session, at any address. The desktop is already in place and its picture comes up from dark, grey and soft, in under a second; the windows do not slide in. Any key, click, tap or scroll cuts it short and still does what it normally does. It plays once per session, and never for a visitor who has turned the crt effect off or with reduced motion: the desktop is simply there.
+_Avoid_: Boot animation, power-on, intro, startup sequence; "the screen coming on" (a screen is what a phone shows of a step); "first appearance" (that is the windows sliding in)
+
+**Crt effect**:
+The old-screen look laid over the desktop. It is off unless the visitor has chosen to keep it: a visitor with no choice sees it once, after the switch-on, before it drains. The visitor turns it on and off with the crt toggle in the status bar, and only their own flip is remembered. The bezel is not part of it and stays either way.
+_Avoid_: Filter, shader, retro mode, scanlines; "preview" (a social preview is GitHub's image)
+
+**Drain**:
+How the crt effect leaves: it dips twice, then runs out across the desktop into the crt toggle. It plays by itself shortly after the switch-on for a visitor with no saved choice, where the toggle's icon also pops with a ring, and whenever the visitor turns the effect off by hand, without the ring.
+_Avoid_: Fade out, wipe, dissolve, turn-off animation
+
+**Fill**:
+The reverse of the drain: the crt effect grows back out of the crt toggle across the desktop when the visitor turns it on.
+_Avoid_: Grow-out, fade in, wipe
 
 **Turning back**:
 What the windows do when the visitor undoes a step while it is still moving: the opposite flick, key or swipe, Back, closing a window that is opening, or a jump back to where the step began. The motion reverses from where the windows are, and anything waiting is dropped, except a Back or Forward, whose address has already moved. Any other input during a motion waits until it ends, and only the latest one runs (after a Back or Forward that waited).

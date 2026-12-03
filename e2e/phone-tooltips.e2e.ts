@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { allPhones, emulate, ready, settle } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { allPhones, emulate, ready, settle, test } from "./desktop";
 import { warmUpTouch } from "./helpers";
 
 // On a phone the status bar's shortcut tooltips name keys a phone does not

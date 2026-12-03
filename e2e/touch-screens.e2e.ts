@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   addressesOf,
   allPhones,
@@ -7,6 +7,7 @@ import {
   lastStep,
   ready,
   settle,
+  test,
   whereOf,
 } from "./desktop";
 import { typed, unseen } from "./fit";

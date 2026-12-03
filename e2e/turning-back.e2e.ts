@@ -6,7 +6,7 @@
 // first frame the windows have visibly moved, and time is the test's while
 // the inputs are sent (Playwright's clock, in fixed frames), so a busy machine
 // cannot skip a motion to its end between two frames.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   areaBox,
   expectOpen,
@@ -18,6 +18,7 @@ import {
   ready,
   settle,
   stepNow,
+  test,
 } from "./desktop";
 import { type Box, framesOf } from "./helpers";
 

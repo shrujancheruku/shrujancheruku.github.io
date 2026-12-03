@@ -67,3 +67,50 @@ void main(){
   float fl=1.-FL*(.012-.012*sin(T*97.)*sin(T*13.));
   o=vec4(m*scan*v*band*fl,1.);
 }`;
+
+// ---- the edge of a drain or a fill
+
+/** The widest the soft edge gets, in CSS px. */
+export const FEATHER_MAX = 220;
+/** The edge's width as a share of its radius while that is small. */
+export const FEATHER_SHARE = 0.6;
+
+/** How wide the soft edge is at `radius`: up to FEATHER_MAX, 60% of the radius as it gets small. */
+export function feather(radius: number): number {
+  return Math.min(FEATHER_MAX, FEATHER_SHARE * radius);
+}
+
+/**
+ * The radius at which the effect covers the whole picture with no edge on it:
+ * the far corner from `centre`, plus the full width of the soft edge.
+ */
+export function edgeReach(
+  box: { width: number; height: number },
+  centre: { x: number; y: number },
+): number {
+  const far = Math.hypot(
+    Math.max(centre.x, box.width - centre.x),
+    Math.max(centre.y, box.height - centre.y),
+  );
+  return far + FEATHER_MAX;
+}
+
+/** The edge's radius `open` (1 whole, 0 run in) of the way from `reach` to the toggle's own radius `rest`. */
+export function edgeRadius(open: number, rest: number, reach: number): number {
+  return rest + open * (reach - rest);
+}
+
+const px = (n: number): string => `${Math.round(n * 100) / 100}px`;
+
+/**
+ * The soft shape of the effect as a `mask-image`: solid inside, clear past
+ * `radius`, with no hard edge between (the effect turns the paper theme's
+ * cream to grey, so a hard edge would show as a seam).
+ */
+export function edgeMask(
+  centre: { x: number; y: number },
+  radius: number,
+): string {
+  const solid = Math.max(0, radius - feather(radius));
+  return `radial-gradient(circle at ${px(centre.x)} ${px(centre.y)}, #000 ${px(solid)}, transparent ${px(radius)})`;
+}

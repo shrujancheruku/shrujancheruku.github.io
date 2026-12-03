@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { root } from "./crt";
 import {
   barItem,
   expectWorkspace,
@@ -6,9 +7,8 @@ import {
   modelOf,
   ready,
   settle,
+  test,
 } from "./desktop";
-
-const root = (page: Page) => page.locator("html");
 
 for (const scheme of ["light", "dark"] as const) {
   test(`with nothing stored the theme is paper in ${scheme} system mode`, async ({
@@ -108,18 +108,33 @@ test("home and contact jump to their workspaces", async ({ page }) => {
   await expectWorkspace(page, "contact");
 });
 
-test("the crt toggle shows on or off, is remembered and sets the root attribute", async ({
-  page,
-}) => {
-  await ready(page);
-  const crt = page.getByRole("button", { name: "crt effect" });
-  await expect(crt).toHaveAttribute("aria-pressed", "true");
-  await expect(root(page)).toHaveAttribute("data-crt", "on");
-  await page.keyboard.press("e");
-  await expect(crt).toHaveAttribute("aria-pressed", "false");
-  await expect(root(page)).toHaveAttribute("data-crt", "off");
-  await page.reload();
-  await expect(root(page)).toHaveAttribute("data-crt", "off");
+// These start from the crt effect on, so they load as a visitor who kept
+// it (the default visitor's effect is off).
+test.describe("a visitor who kept the crt effect", () => {
+  test.use({ visitor: "kept" });
+
+  test("the crt toggle shows on or off, is remembered and sets the root attribute", async ({
+    page,
+  }) => {
+    await ready(page);
+    const crt = page.getByRole("button", { name: "crt effect" });
+    await expect(crt).toHaveAttribute("aria-pressed", "true");
+    await expect(root(page)).toHaveAttribute("data-crt", "on");
+    await page.keyboard.press("e");
+    await expect(crt).toHaveAttribute("aria-pressed", "false");
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
+    await page.reload();
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
+  });
+
+  test("shortcuts with shift held are ignored", async ({ page }) => {
+    await ready(page);
+    for (const k of ["Shift+T", "Shift+E", "Shift+C"])
+      await page.keyboard.press(k);
+    await expect(root(page)).toHaveAttribute("data-theme", "paper");
+    await expect(root(page)).toHaveAttribute("data-crt", "on");
+    await expectWorkspace(page, "opening");
+  });
 });
 
 test("the clock shows on desktop", async ({ page }) => {
@@ -293,13 +308,4 @@ test("after the first interaction the workspaces tooltip shows on hover and on k
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
   await expect(tip).toHaveCSS("opacity", "1");
-});
-
-test("shortcuts with shift held are ignored", async ({ page }) => {
-  await ready(page);
-  for (const k of ["Shift+T", "Shift+E", "Shift+C"])
-    await page.keyboard.press(k);
-  await expect(root(page)).toHaveAttribute("data-theme", "paper");
-  await expect(root(page)).toHaveAttribute("data-crt", "on");
-  await expectWorkspace(page, "opening");
 });

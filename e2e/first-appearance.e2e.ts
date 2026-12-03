@@ -3,7 +3,7 @@
 // nothing re-tiles. Shape only, never timing: every frame from the first is
 // sampled and checked for which edge each window comes from, the order they
 // start moving in, no other side moving, and the final rectangles.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   screensOf,
   stepAt,
@@ -22,6 +22,7 @@ import {
   PHONES,
   probe,
   ready,
+  test,
   whereOf,
 } from "./desktop";
 
@@ -299,6 +300,60 @@ test.describe("wide screen", () => {
       expect(run.waited).toBe(true);
       expectAppeared(run, (final) => edgeOfBox(final, a));
     }
+  });
+
+  test.describe("a switch-on load", () => {
+    test.use({ visitor: "new" });
+
+    test("on a switch-on load the windows are at rest from the first sampled frame and never re-tile", async ({
+      page,
+    }) => {
+      await page.addInitScript((sel) => {
+        const w = window as unknown as {
+          __seen: { rects: string; retiling: string | undefined }[];
+        };
+        w.__seen = [];
+        const tick = () => {
+          const area = document.querySelector<HTMLElement>("main.area");
+          const shown = [...document.querySelectorAll<HTMLElement>(sel)].filter(
+            (p) => getComputedStyle(p).display !== "none",
+          );
+          if (area?.dataset.ready === "true" && shown.length > 0)
+            w.__seen.push({
+              rects: JSON.stringify(
+                shown.map((p) => {
+                  const b = p.getBoundingClientRect();
+                  return [b.left, b.top, b.width, b.height];
+                }),
+              ),
+              retiling: area.dataset.retiling,
+            });
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }, PANES);
+      await page.goto("/");
+      await booted(page);
+      // the switch-on, the look and the drain all pass with the windows at rest
+      await expect(page.locator("html")).not.toHaveAttribute("data-switch-on", {
+        timeout: 10_000,
+      });
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => r(null))),
+      );
+      const seen = await page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __seen: { rects: string; retiling: string | undefined }[];
+            }
+          ).__seen,
+      );
+      expect(seen.length).toBeGreaterThan(3);
+      // at rest on the first sampled frame, and the same on every frame after
+      expect(new Set(seen.map((s) => s.rects)).size).toBe(1);
+      expect(seen.every((s) => s.retiling === "false")).toBe(true);
+    });
   });
 
   test("reduced motion: the step is simply there", async ({ page }) => {

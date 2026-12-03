@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./desktop";
 
 const SITE = "https://shrujancheruku.github.io";
 const meta = (page: import("@playwright/test").Page, key: string) =>

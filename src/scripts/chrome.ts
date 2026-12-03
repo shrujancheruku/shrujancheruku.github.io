@@ -4,13 +4,14 @@
 import { interpretKey } from "../lib/keys";
 import {
   isThemeName,
-  loadCrt,
   loadTheme,
   nextTheme,
   saveCrt,
   saveTheme,
   type ThemeName,
 } from "../lib/themes";
+import { pressCrt } from "./crt-motion";
+import { DRAINED, draining, leave } from "./look";
 import { addresses } from "./page-data";
 
 const root = document.documentElement;
@@ -28,7 +29,8 @@ const themeButton =
 const crtButton = document.querySelector<HTMLButtonElement>('[data-act="crt"]');
 
 let theme: ThemeName = loadTheme(store);
-let crt = loadCrt(store);
+// the effect as the head script's decision started it (src/lib/switch-on.ts)
+let crt = root.dataset.crt === "on";
 
 function showTheme(): void {
   root.dataset.theme = theme;
@@ -44,9 +46,8 @@ function setTheme(next: ThemeName): void {
   showTheme();
 }
 
-/** The crt effect itself is drawn by #34; here only its state, memory and the root attribute. */
+/** The toggle's own state: pressed, and the tooltip's "on" or "off". The screen follows it by moving (src/scripts/crt-motion.ts). */
 function showCrt(): void {
-  root.dataset.crt = crt ? "on" : "off";
   crtButton?.setAttribute("aria-pressed", String(crt));
   for (const el of document.querySelectorAll("[data-crt-state]"))
     el.textContent = crt ? "on" : "off";
@@ -69,9 +70,19 @@ menu?.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   if (!(e.target as Element).closest("#themes")) setMenu(false);
 });
-crtButton?.addEventListener("click", () => {
-  crt = !crt;
+/** A flip of the toggle (the button or E): the only write of the crt choice. The toggle and the choice change on the press; the screen drains or fills. */
+function flipCrt(): void {
+  // the automatic drain leaves the toggle's state on until it arrives; a press then turns it round
+  crt = pressCrt(draining() ? false : crt);
+  leave();
   saveCrt(store, crt);
+  showCrt();
+}
+
+crtButton?.addEventListener("click", flipCrt);
+// the automatic drain has arrived: the effect is off, and nothing is saved
+addEventListener(DRAINED, () => {
+  crt = false;
   showCrt();
 });
 
@@ -86,11 +97,7 @@ addEventListener("keydown", (e: KeyboardEvent) => {
   const command = interpretKey(e, 5);
   if (!command || e.repeat) return;
   if (command.type === "theme") setTheme(nextTheme(theme));
-  else if (command.type === "crt") {
-    crt = !crt;
-    saveCrt(store, crt);
-    showCrt();
-  }
+  else if (command.type === "crt") flipCrt();
 });
 
 // ---- the clock (hidden on touch by CSS)

@@ -1,6 +1,9 @@
 // The eight themes and how the visitor's choices are remembered: pure, no DOM.
 // A theme is a set of custom properties, switched by `data-theme` on the root.
 
+/** The visitor's own crt choice: "on", "off", or nothing (they never flipped the toggle). */
+export type CrtChoice = "on" | "off" | null;
+
 export interface Palette {
   bg: string;
   fg: string;
@@ -123,15 +126,22 @@ export function saveTheme(store: Store, theme: ThemeName): void {
   }
 }
 
-/** The remembered crt choice; on by default and when storage throws. */
-export function loadCrt(store: Store): boolean {
+/**
+ * The visitor's own crt choice: "on", "off", or nothing when they never flipped
+ * the toggle, or storage holds something else or throws. The head script is
+ * built from this function's source (src/lib/switch-on.ts), so it stands
+ * alone: it passes `key`, and nothing else from outside is touched.
+ */
+export function loadCrtChoice(store: Store, key: string = CRT_KEY): CrtChoice {
   try {
-    return store?.getItem(CRT_KEY) !== "off";
+    const v = store?.getItem(key);
+    return v === "on" || v === "off" ? v : null;
   } catch {
-    return true;
+    return null;
   }
 }
 
+/** Remember a flip of the crt toggle: the only write of the choice. */
 export function saveCrt(store: Store, on: boolean): void {
   try {
     store?.setItem(CRT_KEY, on ? "on" : "off");

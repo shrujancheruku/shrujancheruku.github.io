@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   goTo,
   modelOf,
@@ -7,6 +7,7 @@ import {
   settle,
   shown,
   stepNow,
+  test,
   workspaceOf,
 } from "./desktop";
 import { flick, framesOf } from "./helpers";

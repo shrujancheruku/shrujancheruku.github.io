@@ -1,18 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { type ScreenNow, settle, whereOf } from "./desktop";
 
-/**
- * Start the page with the crt effect off, as a visitor who turned it off. The
- * effect is a full-screen WebGL shader drawn every frame at the device's pixel
- * ratio; headless Chromium in CI draws it in software, so on a phone with a
- * pixel ratio of 3 each frame costs the runner a 1170x2532 render. Every tap
- * and settle waits for frames, so a spec about something else spent its 30s on
- * the shader and timed out mid-tap. Call before the page loads.
- */
-export async function crtOff(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem("crt", "off"));
-}
-
 /** A window's rectangle on the screen, in px. */
 export interface Box {
   left: number;
@@ -88,6 +76,28 @@ export async function framesOf(
     w.__stop = true;
     return w.__frames;
   });
+}
+
+/**
+ * The windows `framesOf(…, "rect")` sampled moved in, as the first appearance
+ * moves them: each window on show at the end had more than one box over the
+ * frames it was on show.
+ */
+export function expectMovedIn(frames: Box[][]): void {
+  const shows = (b: Box | undefined): b is Box =>
+    !!b && b.width > 0 && b.height > 0;
+  const end = frames.at(-1) ?? [];
+  const onShow = [...end.keys()].filter((i) => shows(end[i]));
+  expect(onShow.length).toBeGreaterThan(0);
+  for (const i of onShow) {
+    const boxes = frames.map((f) => f[i]).filter(shows);
+    const distinct = new Set(
+      boxes.map((b) =>
+        [b.left, b.top, b.width, b.height].map(Math.round).join(),
+      ),
+    );
+    expect(distinct.size).toBeGreaterThan(1);
+  }
 }
 
 /**

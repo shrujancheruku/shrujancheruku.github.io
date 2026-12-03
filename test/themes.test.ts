@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_THEME,
-  loadCrt,
+  loadCrtChoice,
   loadTheme,
   nextTheme,
   saveCrt,
@@ -63,12 +63,20 @@ describe("themes", () => {
     expect(() => saveTheme(broken, "nord")).not.toThrow();
   });
 
-  test("crt defaults on, remembers off, survives a broken storage", () => {
+  test("the crt choice reads as on, off or nothing, and is written only as on or off", () => {
     const s = memory();
-    expect(loadCrt(s)).toBe(true);
+    expect(loadCrtChoice(s)).toBeNull();
+    saveCrt(s, true);
+    expect(loadCrtChoice(s)).toBe("on");
     saveCrt(s, false);
-    expect(loadCrt(s)).toBe(false);
-    expect(loadCrt(broken)).toBe(true);
+    expect(loadCrtChoice(s)).toBe("off");
+    s.setItem("crt", "sideways");
+    expect(loadCrtChoice(s)).toBeNull();
+  });
+
+  test("storage unavailable: the crt choice reads as nothing and a write does not throw", () => {
+    expect(loadCrtChoice(broken)).toBeNull();
+    expect(loadCrtChoice(undefined)).toBeNull();
     expect(() => saveCrt(broken, false)).not.toThrow();
   });
 

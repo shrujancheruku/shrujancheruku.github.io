@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   expectStep,
   expectStepLeft,
@@ -9,6 +9,7 @@ import {
   ready,
   settle,
   stepNow,
+  test,
 } from "./desktop";
 import {
   pinch,

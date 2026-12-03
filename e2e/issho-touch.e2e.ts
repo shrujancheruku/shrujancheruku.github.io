@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { PHONES, toComposition, viewportOf } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { PHONES, test, toComposition, viewportOf } from "./desktop";
 
 test.use(PHONES["Pixel 7"]);
 test.describe.configure({ timeout: 90_000 });

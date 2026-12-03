@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { ready } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { ready, test } from "./desktop";
 
 // a beat is 2.2 s and a cycle five of them
 test.describe.configure({ timeout: 60_000 });

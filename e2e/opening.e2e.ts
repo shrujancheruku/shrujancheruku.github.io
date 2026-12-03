@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { booted, expectWorkspace, ready } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { booted, expectWorkspace, ready, test } from "./desktop";
 
 const box = (page: Page, id: string) =>
   page.locator(`[data-window="${id}"]`).boundingBox();

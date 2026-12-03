@@ -6,7 +6,7 @@
 // sampled, on the page's clock in fixed frames, and checked for direction,
 // order, which sides move and the final rectangles. Reduced motion places the
 // windows with no frame between.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   areaBox,
   expectNotRetiling,
@@ -15,6 +15,7 @@ import {
   PHONES,
   ready,
   settle,
+  test,
   whereOf,
 } from "./desktop";
 import { type Box, framesOf } from "./helpers";
