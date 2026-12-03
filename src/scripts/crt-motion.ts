@@ -137,7 +137,6 @@ export function startCrtMotion(
     setGlow("off", 0);
     drawEdge(next.from);
     root.dataset.crt = "on";
-    root.dataset.crtMotion = next.direction;
     // commit the effect's first, dark state before the glow fades in
     void root.offsetWidth;
   }
