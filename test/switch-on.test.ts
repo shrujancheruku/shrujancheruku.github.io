@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type CrtChoice,
-  decide,
-  headScript,
-  SESSION_KEY,
-} from "../src/lib/switch-on";
+import { decide, headScript, SESSION_KEY } from "../src/lib/switch-on";
+import type { CrtChoice } from "../src/lib/themes";
 
 // The spec's table (#206, "The crt choice and the decision"), row by row.
 const plays = { switchOn: true, crt: "on", drain: true } as const;
@@ -110,9 +106,9 @@ function load(page: Page): Record<string, string> {
 }
 
 describe("the head script", () => {
-  test("a new visitor's first load: the effect on, the switch-on marked, the session marked", () => {
+  test("a new visitor's first load: the effect on, the switch-on and the drain marked, the session marked", () => {
     const page = pageWith();
-    expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
+    expect(load(page)).toEqual({ crt: "on", switchOn: "hold", drain: "true" });
     expect(page.sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
   });
 
@@ -123,7 +119,7 @@ describe("the head script", () => {
     expect(page.localStorage.getItem("crt")).toBeNull();
   });
 
-  test('a stored "on": marked on the first load, on without a mark on a later one', () => {
+  test('a stored "on": the switch-on marked on the first load, never the drain; on without a mark on a later one', () => {
     const page = pageWith({ crt: "on" });
     expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
     expect(load(page)).toEqual({ crt: "on" });
@@ -141,8 +137,8 @@ describe("the head script", () => {
 
   test("storage unavailable: the choice counts as none, every load is the session's first, nothing throws", () => {
     const page = pageWith({ store: denied(), session: denied() });
-    expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
-    expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
+    expect(load(page)).toEqual({ crt: "on", switchOn: "hold", drain: "true" });
+    expect(load(page)).toEqual({ crt: "on", switchOn: "hold", drain: "true" });
   });
 
   test("a session marker that cannot be set: every load is the session's first", () => {
@@ -152,13 +148,13 @@ describe("the head script", () => {
     };
     const page = pageWith({ session });
     load(page);
-    expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
+    expect(load(page)).toEqual({ crt: "on", switchOn: "hold", drain: "true" });
   });
 
   test("no reduced-motion query: nothing throws", () => {
     const page = pageWith() as Partial<Page> as Page;
     // biome-ignore lint/suspicious/noExplicitAny: an old browser without matchMedia
     (page as any).matchMedia = undefined;
-    expect(load(page)).toEqual({ crt: "on", switchOn: "hold" });
+    expect(load(page)).toEqual({ crt: "on", switchOn: "hold", drain: "true" });
   });
 });

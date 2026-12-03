@@ -735,13 +735,8 @@ document.fonts?.ready.then(remeasure);
 
 const html = document.documentElement;
 const picture = document.querySelector<HTMLElement>(".picture");
-const crtStore = (() => {
-  try {
-    return localStorage;
-  } catch {
-    return undefined;
-  }
-})();
+// the head script's decision: the automatic drain follows the switch-on
+const drains = html.dataset.drain === "true";
 const CUT = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 /** CSS alone lifted the dark (the 3 s failsafe) before this script placed the windows. */
@@ -757,24 +752,32 @@ const forfeited = (): boolean =>
 
 /** Start the fade on the placed windows; it ends on its own or on the first input. */
 function switchOn(): void {
+  let done = false;
   const settle = (): void => {
+    if (done) return;
+    done = true;
     for (const type of CUT) removeEventListener(type, settle, true);
-    picture?.removeEventListener("animationend", ended_);
-    lookSettled(crtStore);
-  };
-  const ended_ = (e: AnimationEvent): void => {
-    if (e.target === picture && e.animationName === "switch-on-fade") settle();
+    lookSettled(drains);
   };
   for (const type of CUT)
     addEventListener(type, settle, { capture: true, passive: true });
-  picture?.addEventListener("animationend", ended_);
   html.dataset.switchOn = "fade";
+  // the fade's own promise, not animationend: Chromium can drop the event for
+  // a fade finished before it ever ticked. A cancelled fade (the cut moved the
+  // mark on) settles too, and no fade at all (no picture) settles at once.
+  const fade = picture
+    ?.getAnimations()
+    .find(
+      (a) => a instanceof CSSAnimation && a.animationName === "switch-on-fade",
+    );
+  if (fade) fade.finished.then(settle, settle);
+  else settle();
 }
 
 /** The first appearance: every window slides in, and any input waits for them. */
 function appear(): void {
   if (html.dataset.switchOn === "hold") {
-    if (forfeited()) lookSettled(crtStore);
+    if (forfeited()) lookSettled(drains);
     else {
       // the windows are at rest, and the switch-on stands in for first appearance
       ended();

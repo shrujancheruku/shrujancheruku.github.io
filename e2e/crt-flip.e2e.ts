@@ -6,15 +6,14 @@
 // timers, animation frames and performance.now (not CSS keyframes or
 // transitions, which run on real time, so nothing here reads one).
 import { expect, type Page } from "@playwright/test";
+import { CRT_KEY } from "../src/lib/themes";
+import { root, stored, toggle } from "./crt";
 import { phones, ready, test } from "./desktop";
 
 // The effect's own flips, for a visitor who kept it on.
 test.use({ visitor: "kept" });
 
-const root = (page: Page) => page.locator("html");
-const toggle = (page: Page) => page.getByRole("button", { name: "crt effect" });
 const canvas = (page: Page) => page.locator("#crt-canvas");
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem("crt"));
 
 /** `data-crt/data-crt-motion` now: "on/-", "on/drain", "on/fill" or "off/-". */
 const state = (page: Page) =>
@@ -96,7 +95,7 @@ for (const [name, phone] of [
     }) => {
       await ready(page);
       // one task: the press, and what it left behind before any frame
-      const off = await page.evaluate(() => {
+      const off = await page.evaluate((key) => {
         const button =
           document.querySelector<HTMLButtonElement>('[data-act="crt"]');
         button?.click();
@@ -104,11 +103,11 @@ for (const [name, phone] of [
         return {
           pressed: button?.getAttribute("aria-pressed"),
           tip: document.querySelector("[data-crt-state]")?.textContent,
-          stored: localStorage.getItem("crt"),
+          stored: localStorage.getItem(key),
           crt: r.dataset.crt,
           motion: r.dataset.crtMotion,
         };
-      });
+      }, CRT_KEY);
       expect(off).toEqual({
         pressed: "false",
         tip: "off",
@@ -118,7 +117,7 @@ for (const [name, phone] of [
       });
       await expectAgree(page, false);
 
-      const on = await page.evaluate(() => {
+      const on = await page.evaluate((key) => {
         const button =
           document.querySelector<HTMLButtonElement>('[data-act="crt"]');
         button?.click();
@@ -126,11 +125,11 @@ for (const [name, phone] of [
         return {
           pressed: button?.getAttribute("aria-pressed"),
           tip: document.querySelector("[data-crt-state]")?.textContent,
-          stored: localStorage.getItem("crt"),
+          stored: localStorage.getItem(key),
           crt: r.dataset.crt,
           motion: r.dataset.crtMotion,
         };
-      });
+      }, CRT_KEY);
       expect(on).toEqual({
         pressed: "true",
         tip: "on",

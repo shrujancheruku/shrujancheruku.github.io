@@ -5,10 +5,7 @@
 // must stand alone: nothing from outside its own body, not even a module's
 // constants.
 
-import { CRT_KEY, loadCrtChoice } from "./themes";
-
-/** The visitor's own crt choice: "on", "off", or nothing (they never flipped the toggle). */
-export type CrtChoice = "on" | "off" | null;
+import { CRT_KEY, type CrtChoice, loadCrtChoice } from "./themes";
 
 export interface Arrival {
   /** The stored crt choice. */
@@ -53,7 +50,8 @@ interface ArrivingPage {
 /**
  * The load begins, before first paint: read the choice, the motion preference
  * and the session marker, set the marker, and mark the root with the decision
- * (`data-crt`, and `data-switch-on="hold"` when the switch-on plays). Storage
+ * (`data-crt`, `data-switch-on="hold"` when the switch-on plays, and
+ * `data-drain="true"` when the automatic drain follows it). Storage
  * that throws counts as no choice and no marker; nothing here throws.
  */
 export function arrive(
@@ -84,6 +82,7 @@ export function arrive(
   const root = page.document.documentElement;
   root.dataset.crt = decision.crt;
   if (decision.switchOn) root.dataset.switchOn = "hold";
+  if (decision.drain) root.dataset.drain = "true";
   return decision;
 }
 

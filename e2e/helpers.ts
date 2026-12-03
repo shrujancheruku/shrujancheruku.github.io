@@ -79,6 +79,28 @@ export async function framesOf(
 }
 
 /**
+ * The windows `framesOf(…, "rect")` sampled moved in, as the first appearance
+ * moves them: each window on show at the end had more than one box over the
+ * frames it was on show.
+ */
+export function expectMovedIn(frames: Box[][]): void {
+  const shows = (b: Box | undefined): b is Box =>
+    !!b && b.width > 0 && b.height > 0;
+  const end = frames.at(-1) ?? [];
+  const onShow = [...end.keys()].filter((i) => shows(end[i]));
+  expect(onShow.length).toBeGreaterThan(0);
+  for (const i of onShow) {
+    const boxes = frames.map((f) => f[i]).filter(shows);
+    const distinct = new Set(
+      boxes.map((b) =>
+        [b.left, b.top, b.width, b.height].map(Math.round).join(),
+      ),
+    );
+    expect(distinct.size).toBeGreaterThan(1);
+  }
+}
+
+/**
  * A trackpad-like flick at `at`: wheel events from `from` decaying by 0.8 to
  * 5, stamped 16 ms apart as a trackpad sends them, and sent without waiting
  * for the page. `page.mouse.wheel` waits for the page to handle each event

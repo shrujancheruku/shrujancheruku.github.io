@@ -5,7 +5,6 @@
 // (`"drain"`), whose icon pops with a ring as it arrives. Nothing is saved.
 // A hand flip of the toggle (the button or E) ends the plan: `leave()`.
 import { DIM_BELOW, drainWhole, type Where } from "../lib/crt-flip";
-import { loadCrtChoice } from "../lib/themes";
 import { startCrtMotion } from "./crt-motion";
 
 /** How long the effect stays on after the switch-on settles, in ms. */
@@ -66,11 +65,12 @@ function drain(): void {
 }
 
 /**
- * The switch-on has settled. A visitor with no stored choice gets the look and
- * the drain; one who kept the effect gets neither.
+ * The switch-on has settled. `drains` is the load's decision (src/lib/switch-on.ts):
+ * a visitor with no stored choice gets the look and the drain; one who kept the
+ * effect gets neither.
  */
-export function settled(store: Storage | undefined): void {
-  if (over || loadCrtChoice(store, "crt") !== null) {
+export function settled(drains: boolean): void {
+  if (over || !drains) {
     delete root.dataset.switchOn;
     return;
   }
