@@ -5,10 +5,7 @@
 // must stand alone: nothing from outside its own body, not even a module's
 // constants.
 
-import { CRT_KEY, loadCrtChoice } from "./themes";
-
-/** The visitor's own crt choice: "on", "off", or nothing (they never flipped the toggle). */
-export type CrtChoice = "on" | "off" | null;
+import { CRT_KEY, type CrtChoice, loadCrtChoice } from "./themes";
 
 export interface Arrival {
   /** The stored crt choice. */

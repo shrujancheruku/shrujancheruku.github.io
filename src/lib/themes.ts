@@ -1,7 +1,8 @@
 // The eight themes and how the visitor's choices are remembered: pure, no DOM.
 // A theme is a set of custom properties, switched by `data-theme` on the root.
 
-import type { CrtChoice } from "./switch-on";
+/** The visitor's own crt choice: "on", "off", or nothing (they never flipped the toggle). */
+export type CrtChoice = "on" | "off" | null;
 
 export interface Palette {
   bg: string;

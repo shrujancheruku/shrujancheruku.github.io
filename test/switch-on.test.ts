@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type CrtChoice,
-  decide,
-  headScript,
-  SESSION_KEY,
-} from "../src/lib/switch-on";
+import { decide, headScript, SESSION_KEY } from "../src/lib/switch-on";
+import type { CrtChoice } from "../src/lib/themes";
 
 // The spec's table (#206, "The crt choice and the decision"), row by row.
 const plays = { switchOn: true, crt: "on", drain: true } as const;
