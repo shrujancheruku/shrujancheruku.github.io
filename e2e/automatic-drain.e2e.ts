@@ -212,16 +212,22 @@ for (const [name, phone] of [
       await record(page);
       await inTheLook(page);
       await intoTheDrain(page);
-      await page.clock.runFor(260 + 200);
+      await page.clock.runFor(260 + 400);
       expect(await motion(page)).toBe("drain");
       await page.keyboard.press("e");
       expect(await stored(page)).toBe("on");
       expect(await pressed(page)).toBe("true");
       expect(await phase(page)).toBeNull();
       expect(await motion(page)).toBe("fill");
-      await page.clock.runFor(2000);
-      await expect(root(page)).toHaveAttribute("data-crt", "on");
+      // it fills back from where the edge is: the edge was 400 ms into a
+      // 480 ms run-out (about 30% open), so the way back is about 330 ms, less
+      // than a whole fill (480 ms)
+      // and the effect has not restarted from closed
+      await page.clock.runFor(250);
+      expect(await motion(page)).toBe("fill");
+      await page.clock.runFor(120);
       expect(await motion(page)).toBeNull();
+      await expect(root(page)).toHaveAttribute("data-crt", "on");
       expect(await pressed(page)).toBe("true");
       expect(await stored(page)).toBe("on");
       expect(await rings(page)).toBe(0);
@@ -332,9 +338,8 @@ test.describe("once per session", () => {
     await fresh.close();
   });
 
-  test("a reload after the drain, and Back, show the desktop at once with the effect off; a fresh context plays it again", async ({
+  test("a reload after the drain, and Back, show the desktop at once with the effect off", async ({
     page,
-    browser,
   }) => {
     await ready(page);
     await expect(root(page)).toHaveAttribute("data-crt", "off", {
@@ -345,22 +350,73 @@ test.describe("once per session", () => {
     await ready(page);
     await expect(root(page)).toHaveAttribute("data-crt", "off");
     await expect(root(page)).not.toHaveAttribute("data-switch-on");
-    const other = (await addressesOf(page)).find((a) => a !== "/");
-    if (other) {
-      await page.goto(other);
-      await page.goBack();
-      await expect(root(page)).toHaveAttribute("data-crt", "off");
-      await expect(root(page)).not.toHaveAttribute("data-switch-on");
-    }
     expect(await stored(page)).toBeNull();
+  });
+
+  test("the resume and Back: the desktop is there at once, effect off, no switch-on, nothing saved", async ({
+    page,
+  }) => {
+    await ready(page);
+    await expect(root(page)).toHaveAttribute("data-crt", "off", {
+      timeout: 10_000,
+    });
+    await page.goto("/resume/");
+    await page.goBack();
+    await expect(page.locator("main.area")).toHaveAttribute(
+      "data-ready",
+      "true",
+    );
+    await expect(root(page)).toHaveAttribute("data-crt", "off");
+    await expect(root(page)).not.toHaveAttribute("data-switch-on");
+    expect(await stored(page)).toBeNull();
+  });
+
+  test("a fresh context plays the whole sequence again, as on the first load", async ({
+    page,
+    browser,
+  }) => {
+    await record(page);
+    await ready(page);
+    await expect(root(page)).toHaveAttribute("data-crt", "off", {
+      timeout: 10_000,
+    });
+    const first = await phases(page);
+    expect(first).toEqual(["hold", "fade", "preview", "drain", null]);
     const fresh = await browser.newContext();
     const again = await fresh.newPage();
+    await record(again);
     await again.goto("/");
-    await expect(again.locator("html")).toHaveAttribute(
-      "data-switch-on",
-      /hold|fade|preview/,
-    );
+    await expect(again.locator("html")).toHaveAttribute("data-crt", "off", {
+      timeout: 10_000,
+    });
+    await expect(again.locator("html")).not.toHaveAttribute("data-switch-on");
+    expect(await phases(again)).toEqual(first);
+    expect(await stored(again)).toBeNull();
     await fresh.close();
+  });
+
+  test("storage unavailable: every load plays the sequence and ends with the effect off and nothing saved", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      for (const name of ["localStorage", "sessionStorage"])
+        Object.defineProperty(window, name, {
+          get() {
+            throw new Error("denied");
+          },
+        });
+    });
+    await record(page);
+    const whole = ["hold", "fade", "preview", "drain", null];
+    for (const load of [() => page.goto("/"), () => page.reload()]) {
+      await load();
+      await expect(root(page)).toHaveAttribute("data-crt", "off", {
+        timeout: 10_000,
+      });
+      await expect(root(page)).not.toHaveAttribute("data-switch-on");
+      expect(await phases(page)).toEqual(whole);
+      expect(await pressed(page)).toBe("false");
+    }
   });
 });
 
