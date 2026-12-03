@@ -10,6 +10,7 @@ import {
   saveTheme,
   type ThemeName,
 } from "../lib/themes";
+import { pressCrt } from "./crt-motion";
 import { addresses } from "./page-data";
 
 const root = document.documentElement;
@@ -44,9 +45,8 @@ function setTheme(next: ThemeName): void {
   showTheme();
 }
 
-/** The crt effect itself is drawn by #34; here only its state, memory and the root attribute. */
+/** The toggle's own state: pressed, and the tooltip's "on" or "off". The screen follows it by moving (src/scripts/crt-motion.ts). */
 function showCrt(): void {
-  root.dataset.crt = crt ? "on" : "off";
   crtButton?.setAttribute("aria-pressed", String(crt));
   for (const el of document.querySelectorAll("[data-crt-state]"))
     el.textContent = crt ? "on" : "off";
@@ -69,9 +69,9 @@ menu?.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   if (!(e.target as Element).closest("#themes")) setMenu(false);
 });
-/** A flip of the toggle (the button or E): the only write of the crt choice. */
+/** A flip of the toggle (the button or E): the only write of the crt choice. The toggle and the choice change on the press; the screen drains or fills. */
 function flipCrt(): void {
-  crt = !crt;
+  crt = pressCrt(crt);
   saveCrt(store, crt);
   showCrt();
 }
