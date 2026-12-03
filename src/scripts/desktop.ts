@@ -725,8 +725,55 @@ addEventListener("resize", () => {
 });
 document.fonts?.ready.then(remeasure);
 
+// ---- the switch-on
+// The head script marks a load `hold` (src/lib/switch-on.ts): CSS keeps the
+// picture dark. Once the windows are at rest here, `fade` starts the 900 ms
+// keyframes and the mark goes when they end. The windows do not slide in, and
+// the wheel is not held. Any input cuts to the settled desktop and then does
+// its normal job (nothing is swallowed).
+
+const html = document.documentElement;
+const picture = document.querySelector<HTMLElement>(".picture");
+const CUT = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+
+/** CSS alone lifted the dark (the 3 s failsafe) before this script placed the windows. */
+const forfeited = (): boolean =>
+  !!picture
+    ?.getAnimations()
+    .some(
+      (a) =>
+        a instanceof CSSAnimation &&
+        a.animationName === "switch-on-failsafe" &&
+        a.playState === "finished",
+    );
+
+/** Start the fade on the placed windows; it ends on its own or on the first input. */
+function switchOn(): void {
+  const settle = (): void => {
+    for (const type of CUT) removeEventListener(type, settle, true);
+    picture?.removeEventListener("animationend", ended_);
+    delete html.dataset.switchOn;
+  };
+  const ended_ = (e: AnimationEvent): void => {
+    if (e.target === picture && e.animationName === "switch-on-fade") settle();
+  };
+  for (const type of CUT)
+    addEventListener(type, settle, { capture: true, passive: true });
+  picture?.addEventListener("animationend", ended_);
+  html.dataset.switchOn = "fade";
+}
+
 /** The first appearance: every window slides in, and any input waits for them. */
 function appear(): void {
+  if (html.dataset.switchOn === "hold") {
+    if (forfeited()) delete html.dataset.switchOn;
+    else {
+      // the windows are at rest, and the switch-on stands in for first appearance
+      ended();
+      switchOn();
+      return;
+    }
+  }
   if (!shown || reduced.matches) {
     ended();
     return;
