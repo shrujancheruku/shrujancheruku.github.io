@@ -15,7 +15,7 @@ import {
   test,
   workspaceOf,
 } from "./desktop";
-import { flick } from "./helpers";
+import { expectMovedIn, flick, framesOf } from "./helpers";
 
 test.use({ visitor: "new" });
 
@@ -216,11 +216,20 @@ test.describe("the two ceilings, from declared timings", () => {
       .toBe("none");
     // no fade played, the mark is still the head script's
     expect(await phases(page)).toEqual(["hold"]);
-    release();
-    await expect(page.locator("main.area")).toHaveAttribute(
-      "data-ready",
-      "true",
+    const frames = await framesOf(
+      page,
+      ".pane[data-window]",
+      "rect",
+      async () => {
+        release();
+        await expect(page.locator("main.area")).toHaveAttribute(
+          "data-ready",
+          "true",
+        );
+      },
     );
+    // the windows moved in: the ordinary first appearance, not a cut to rest
+    expectMovedIn(frames);
     // the switch-on is forfeited, but the look and the drain still follow
     await expect(root(page)).not.toHaveAttribute("data-switch-on", {
       timeout: 10_000,

@@ -19,6 +19,7 @@ import {
   toggle,
 } from "./crt";
 import { addressesOf, phones, ready, test } from "./desktop";
+import { expectMovedIn, framesOf } from "./helpers";
 
 test.use({ visitor: "new" });
 
@@ -420,7 +421,19 @@ test.describe("the failsafe and the cut are followed by the look and the drain",
         { timeout: 8000 },
       )
       .toBe("none");
-    release();
+    const frames = await framesOf(
+      page,
+      ".pane[data-window]",
+      "rect",
+      async () => {
+        release();
+        await expect(page.locator("main.area")).toHaveAttribute(
+          "data-ready",
+          "true",
+        );
+      },
+    );
+    expectMovedIn(frames);
     await expect(root(page)).toHaveAttribute("data-crt", "off", {
       timeout: 15_000,
     });
