@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   expectScreens,
   expectWorkspace,
@@ -7,6 +7,7 @@ import {
   ready,
   settle,
   shown,
+  test,
 } from "./desktop";
 import { typed, unseen } from "./fit";
 

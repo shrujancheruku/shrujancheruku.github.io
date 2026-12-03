@@ -3,7 +3,7 @@
 // nothing re-tiles. Shape only, never timing: every frame from the first is
 // sampled and checked for which edge each window comes from, the order they
 // start moving in, no other side moving, and the final rectangles.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   screensOf,
   stepAt,
@@ -22,6 +22,7 @@ import {
   PHONES,
   probe,
   ready,
+  test,
   whereOf,
 } from "./desktop";
 

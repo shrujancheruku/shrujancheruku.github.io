@@ -1,12 +1,16 @@
-import { expect, type Page, test } from "@playwright/test";
-import { expectAreaText, ready } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { expectAreaText, ready, test } from "./desktop";
 
 const frames = (page: Page) =>
   page
     .locator("#crt-canvas")
     .evaluate((c) => Number((c as HTMLElement).dataset.frames ?? 0));
 
-test("the overlay draws by default and never takes clicks", async ({
+// The effect's own behaviour, for a visitor who kept it on: the default
+// visitor's effect is off.
+test.use({ visitor: "kept" });
+
+test("the overlay draws for a visitor who kept it, and never takes clicks", async ({
   page,
 }) => {
   await ready(page);

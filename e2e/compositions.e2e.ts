@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { goTo, ready, settle, settleComposition } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { goTo, ready, settle, settleComposition, test } from "./desktop";
 
 // the session takes about 17 s and some tests play it twice
 test.describe.configure({ timeout: 90_000 });

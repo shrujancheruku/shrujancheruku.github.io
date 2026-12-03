@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   areaBox,
   expectStepLeft,
@@ -6,6 +6,7 @@ import {
   settle,
   shown,
   stepNow,
+  test,
 } from "./desktop";
 import { flick } from "./helpers";
 

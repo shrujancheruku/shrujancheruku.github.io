@@ -4,7 +4,6 @@
 import { interpretKey } from "../lib/keys";
 import {
   isThemeName,
-  loadCrt,
   loadTheme,
   nextTheme,
   saveCrt,
@@ -28,7 +27,8 @@ const themeButton =
 const crtButton = document.querySelector<HTMLButtonElement>('[data-act="crt"]');
 
 let theme: ThemeName = loadTheme(store);
-let crt = loadCrt(store);
+// the effect as the head script's decision started it (src/lib/switch-on.ts)
+let crt = root.dataset.crt === "on";
 
 function showTheme(): void {
   root.dataset.theme = theme;
@@ -69,11 +69,14 @@ menu?.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   if (!(e.target as Element).closest("#themes")) setMenu(false);
 });
-crtButton?.addEventListener("click", () => {
+/** A flip of the toggle (the button or E): the only write of the crt choice. */
+function flipCrt(): void {
   crt = !crt;
   saveCrt(store, crt);
   showCrt();
-});
+}
+
+crtButton?.addEventListener("click", flipCrt);
 
 addEventListener("keydown", (e: KeyboardEvent) => {
   const t = e.target;
@@ -86,11 +89,7 @@ addEventListener("keydown", (e: KeyboardEvent) => {
   const command = interpretKey(e, 5);
   if (!command || e.repeat) return;
   if (command.type === "theme") setTheme(nextTheme(theme));
-  else if (command.type === "crt") {
-    crt = !crt;
-    saveCrt(store, crt);
-    showCrt();
-  }
+  else if (command.type === "crt") flipCrt();
 });
 
 // ---- the clock (hidden on touch by CSS)

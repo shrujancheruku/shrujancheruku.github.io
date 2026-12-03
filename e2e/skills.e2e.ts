@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { goTo, ready, settle, settleBars } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { goTo, ready, settle, settleBars, test } from "./desktop";
 
 const fills = (page: Page) =>
   page.$$eval('[data-window="skills"] .fill', (els) =>

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   allPhones,
   areaText,
@@ -8,6 +8,7 @@ import {
   goTo,
   ready,
   settle,
+  test,
 } from "./desktop";
 import { SWIPES, swipe, warmUpTouch } from "./helpers";
 

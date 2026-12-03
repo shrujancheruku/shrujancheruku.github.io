@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { allPhones, ready, settle, shown, whereOf } from "./desktop";
+import { expect } from "@playwright/test";
+import { allPhones, ready, settle, shown, test, whereOf } from "./desktop";
 import { typed, unseen } from "./fit";
 import { SWIPES, swipe, warmUpTouch } from "./helpers";
 

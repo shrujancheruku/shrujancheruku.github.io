@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { ready as boot, settle, settleComposition } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { ready as boot, settle, settleComposition, test } from "./desktop";
 
 // the play-through takes about 24 s and some tests play it twice
 test.describe.configure({ timeout: 90_000 });

@@ -9,12 +9,17 @@
 //   - the #desktop-model and #desktop-addresses JSON.
 // Nothing here needs a hook in production code.
 import {
+  type Browser,
+  type BrowserContext,
   type BrowserContextOptions,
+  test as base,
   devices,
   expect,
   type Locator,
   type Page,
 } from "@playwright/test";
+import { SESSION_KEY } from "../src/lib/switch-on";
+import { CRT_KEY } from "../src/lib/themes";
 
 const AREA = "main.area";
 
@@ -70,6 +75,75 @@ export async function probe(page: Page): Promise<void> {
 export interface InPage {
   desktopNow: () => DesktopNow | null;
 }
+
+// ------------------------------------------------------------ the visitor
+
+/**
+ * Who loads the desktop in a test (#206, Testing Decisions):
+ *   - `later` (the default): a later load of the browser session, on every
+ *     load. The session marker is set before the head script, so the desktop
+ *     is simply there with the crt effect off, and first appearance plays.
+ *   - `kept`: `later`, with a stored "on" (written only while the key is
+ *     absent, so the spec's own flip survives a reload).
+ *   - `new`: nothing set. The real sequence plays, and the real session
+ *     marker carries across reloads.
+ */
+export type Visitor = "later" | "kept" | "new";
+
+/** Make every load in `context` the visitor's. Runs before the page's own scripts. */
+async function arriveAs(
+  context: BrowserContext,
+  visitor: Visitor,
+): Promise<void> {
+  if (visitor === "new") return;
+  await context.addInitScript(
+    ([kept, session, crt]) => {
+      try {
+        sessionStorage.setItem(session, "1");
+        if (kept && localStorage.getItem(crt) === null)
+          localStorage.setItem(crt, "on");
+      } catch {
+        // a spec that takes storage away: the page decides for itself
+      }
+    },
+    [visitor === "kept", SESSION_KEY, CRT_KEY] as const,
+  );
+}
+
+/**
+ * Playwright's `test`, loading the desktop as a `visitor` (`later` unless a
+ * spec says `test.use({ visitor })`). Every spec imports this `test`. The
+ * visitor also arrives in contexts a test opens itself with
+ * `browser.newContext()` or `browser.newPage()`.
+ */
+export const test = base.extend<{
+  visitor: Visitor;
+  arrivals: undefined;
+}>({
+  visitor: ["later", { option: true }],
+  context: async ({ context, visitor }, use) => {
+    await arriveAs(context, visitor);
+    await use(context);
+  },
+  arrivals: [
+    async ({ browser, visitor }, use) => {
+      const own = Object.hasOwn(browser, "newContext");
+      const real = browser.newContext;
+      browser.newContext = async function (
+        this: Browser,
+        ...args: Parameters<Browser["newContext"]>
+      ) {
+        const context = await real.apply(this, args);
+        await arriveAs(context, visitor);
+        return context;
+      };
+      await use(undefined);
+      if (own) browser.newContext = real;
+      else delete (browser as Partial<Browser>).newContext;
+    },
+    { auto: true },
+  ],
+});
 
 // ---------------------------------------------------------------- phones
 

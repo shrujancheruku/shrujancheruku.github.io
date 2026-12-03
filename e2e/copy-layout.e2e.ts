@@ -3,7 +3,7 @@
 // the column, its type stepping down only when the copy window is short. With
 // the archive open the workspace keeps the 62/38 tiling, squeezed into the
 // left 42%.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { STACK_ROW, stackHeight } from "../src/lib/workspaces";
 import {
   areaBox,
@@ -11,6 +11,7 @@ import {
   expectOpen,
   ready,
   settle,
+  test,
 } from "./desktop";
 
 const PROJECTS = ["issho", "rapid-radiology", "orca-flow", "unmacos"];

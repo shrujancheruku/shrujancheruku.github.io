@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { ready } from "./desktop";
+import { expect, type Page } from "@playwright/test";
+import { ready, test } from "./desktop";
 
 test.describe.configure({ timeout: 120_000 });
 
